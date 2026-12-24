@@ -72,6 +72,27 @@ h4 {
   top: 1rem;
 }
 
+.quote-dialog {
+  margin: auto;
+  width: min(calc(100% - 1.5rem), 42rem);
+  max-height: min(92dvh, 52rem);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: white;
+  padding: 0;
+  box-shadow: 0 24px 60px rgb(15 47 87 / 0.22);
+}
+
+.quote-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.quote-dialog::backdrop {
+  background: rgb(15 47 87 / 0.55);
+}
+
 .home-hero {
   position: relative;
   background: #0f2f57;

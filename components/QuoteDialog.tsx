@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { EnquiryForm } from "@/components/EnquiryForm";
+import { services } from "@/data/services";
 
 type Props = {
   open: boolean;
@@ -9,8 +11,17 @@ type Props = {
   defaultService?: string;
 };
 
+function resolveServiceSlug(value?: string) {
+  if (!value) return "";
+  return (
+    services.find((service) => service.slug === value || service.name === value)?.slug ?? ""
+  );
+}
+
 export function QuoteDialog({ open, onClose, defaultService }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
+  const serviceSlug = resolveServiceSlug(defaultService);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -18,6 +29,7 @@ export function QuoteDialog({ open, onClose, defaultService }: Props) {
 
     if (open && !dialog.open) {
       dialog.showModal();
+      dialog.querySelector<HTMLInputElement>('input[name="name"]')?.focus();
     }
 
     if (!open && dialog.open) {
@@ -32,8 +44,13 @@ export function QuoteDialog({ open, onClose, defaultService }: Props) {
   return (
     <dialog
       ref={dialogRef}
-      className="w-[min(100%-1.5rem,36rem)] rounded-2xl border border-line bg-white p-0 text-ink shadow-xl backdrop:bg-ink/50"
+      className="quote-dialog text-ink"
       onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) {
+          onClose();
+        }
+      }}
       aria-labelledby="quote-dialog-title"
     >
       <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
@@ -47,15 +64,21 @@ export function QuoteDialog({ open, onClose, defaultService }: Props) {
         </div>
         <button
           type="button"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-line px-3"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line text-xl leading-none"
           onClick={onClose}
+          aria-label="Close"
         >
-          Close
+          ×
         </button>
       </div>
-      <div className="px-5 py-5">
-        <EnquiryForm defaultService={defaultService} compact />
-      </div>
+      <EnquiryForm
+        defaultService={serviceSlug}
+        dialog
+        onSuccess={() => {
+          onClose();
+          router.push("/thank-you");
+        }}
+      />
     </dialog>
   );
 }
