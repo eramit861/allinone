@@ -27,7 +27,7 @@ export function HeroActions({ serviceName }: { serviceName?: string }) {
           WhatsApp us
         </TrackedLink>
       </div>
-      <QuoteDialog open={open} onClose={() => setOpen(false)} />
+      <QuoteDialog open={open} onClose={() => setOpen(false)} defaultService={serviceName} />
     </>
   );
 }

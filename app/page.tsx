@@ -2,15 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { FaqList } from "@/components/FaqList";
-import { HeroActions } from "@/components/HeroActions";
+import { HomeHeroCarousel } from "@/components/HomeHeroCarousel";
 import { JsonLd } from "@/components/JsonLd";
-import { areaList, siteConfig } from "@/data/site";
+import { areaList, areaPhrase, siteConfig } from "@/data/site";
 import { galleryItems, getServiceHref, homeFaqs, services } from "@/data/services";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Home and office services in Mohali, Kharar and Chandigarh",
-  description: `Book home cleaning, office cleaning, maid service, car cleaning, house shifting and catering in ${areaList()}. Enquire by WhatsApp, call or form.`,
+  title: `Home and office services in ${areaPhrase()}`,
+  description: `Book office cleaning, home cleaning, maid service, full-time maid, car cleaning, house shifting and catering in ${areaList()}. Enquire by WhatsApp, call or form.`,
   path: "/",
 });
 
@@ -42,42 +42,22 @@ export default function HomePage() {
   return (
     <>
       <JsonLd data={faqSchema} />
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:py-16">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-teal">
-              {areaList()}
-            </p>
-            <h1 className="mt-3 text-4xl font-bold leading-tight md:text-5xl">
-              Home and office services in Mohali, Kharar and Chandigarh
-            </h1>
-            <p className="mt-4 text-lg text-muted">
-              Cleaning, maid support, car cleaning, house shifting and catering for working
-              families, offices, new residents and event hosts.
-            </p>
-            <HeroActions />
-          </div>
-          <figure>
-            <Image
-              src="/images/home-hero.webp"
-              alt="Illustrative photo of a cleaner wiping a table in a bright Indian living room"
-              width={1400}
-              height={788}
-              priority
-              className="h-auto w-full rounded-3xl object-cover"
-              sizes="(max-width: 768px) 100vw, 50vw"
-            />
-            <figcaption className="mt-2 text-sm text-muted">
-              Illustrative image. Not a photo of our staff or a past job.
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+      <HomeHeroCarousel
+        areaPhrase={areaPhrase()}
+        services={services.map((service) => ({
+          slug: service.slug,
+          name: service.name,
+          benefit: service.cardBenefit,
+          href: getServiceHref(service),
+          image: service.heroImage,
+          alt: service.heroImageAlt,
+        }))}
+      />
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="text-3xl font-bold">Services</h2>
         <p className="mt-2 max-w-2xl text-muted">
-          Choose a service to read the details, or send an enquiry if that page is still being prepared.
+          Choose a service to read what is included, how a visit works, and what affects the quote.
         </p>
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((service) => (
@@ -94,15 +74,12 @@ export default function HomePage() {
                 <h3 className="text-xl font-semibold">{service.name}</h3>
                 <p className="mt-2 text-muted">{service.cardBenefit}</p>
                 <Link href={getServiceHref(service)} className="mt-4 inline-flex min-h-11 items-center font-semibold text-teal">
-                  {service.published ? `View ${service.name}` : `Enquire about ${service.name}`}
+                  View {service.name}
                 </Link>
               </div>
             </article>
           ))}
         </div>
-        <p className="mt-4 text-sm text-muted">
-          Photos are illustrative and are not pictures of our staff or past jobs.
-        </p>
       </section>
 
       <section className="bg-sand">
@@ -163,7 +140,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="text-3xl font-bold">Areas we serve</h2>
         <p className="mt-2 max-w-2xl text-muted">
-          We take enquiries from Mohali, Kharar and Chandigarh. Share your sector or society so we
+          We take enquiries from {areaPhrase()}. Share your sector or society so we
           can confirm access and timing.
         </p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">

@@ -1,30 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { FaqList } from "@/components/FaqList";
 import { HeroActions } from "@/components/HeroActions";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { siteConfig, whatsappHref } from "@/data/site";
-import { getRelatedServices, getService, getServiceHref } from "@/data/services";
-import { pageMetadata } from "@/lib/seo";
+import { getRelatedServices, getServiceHref, type Service } from "@/data/services";
 
-const service = getService("home-cleaning");
-
-export const metadata = pageMetadata({
-  title: "Home cleaning services in Mohali",
-  description:
-    "Home cleaning services in Mohali, Kharar and Chandigarh for flats and houses. Share rooms, date and area to get a quote.",
-  path: "/services/home-cleaning",
-  image: "/images/home-cleaning-hero.webp",
-});
-
-export default function HomeCleaningPage() {
-  if (!service) {
-    notFound();
-  }
-
+export function ServiceDetail({ service }: { service: Service }) {
   const related = getRelatedServices(service);
   const breadcrumb = {
     "@context": "https://schema.org",
@@ -92,9 +76,6 @@ export default function HomeCleaningPage() {
           <HeroActions serviceName={service.name} />
         </div>
       </section>
-      <p className="mx-auto max-w-6xl px-4 pt-3 text-sm text-muted">
-        Illustrative image. Not a photo of our staff or a past job.
-      </p>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
         <p className="order-1 text-lg text-muted lg:hidden">{service.intro}</p>
@@ -162,7 +143,7 @@ export default function HomeCleaningPage() {
 
       <section className="bg-sand">
         <div className="mx-auto max-w-6xl px-4 py-14">
-          <h2 className="text-3xl font-bold">Home cleaning FAQs</h2>
+          <h2 className="text-3xl font-bold">{service.name} FAQs</h2>
           <div className="mt-6">
             <FaqList items={service.faqs} />
           </div>

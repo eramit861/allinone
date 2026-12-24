@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/data/site";
+import { areaPhrase, siteConfig } from "@/data/site";
 
 type PageSeo = {
   title: string;
@@ -33,13 +33,13 @@ export function pageMetadata({
       siteName: siteConfig.brandName,
       locale: "en_IN",
       type: "website",
-      images: [{ url: image, width: 1200, height: 630, alt: `${siteConfig.brandName} services in Mohali` }],
+      images: [{ url: image, width: 1200, height: 630, alt: `${siteConfig.brandName} in ${areaPhrase()}` }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [image],
+      images: [image === "/images/og-home.webp" ? "/images/twitter-card.webp" : image],
     },
   };
 }

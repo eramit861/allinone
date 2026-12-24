@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { siteConfig } from "@/data/site";
 import { getServiceHref, services } from "@/data/services";
+import { HeaderContactIcons } from "@/components/HeaderContactIcons";
 import { QuoteDialog } from "@/components/QuoteDialog";
 
 export function Header() {
@@ -15,9 +17,28 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="font-heading text-lg font-bold text-teal">
-            {siteConfig.brandName}
+          <Link href="/" className="inline-flex items-center" aria-label={siteConfig.brandName}>
+            <Image
+              src="/brand/logo-mark.webp"
+              alt=""
+              width={512}
+              height={512}
+              priority
+              className="h-10 w-10 sm:hidden"
+            />
+            <Image
+              src="/brand/logo-header-tagline.webp"
+              alt={`${siteConfig.brandName}. Every service, one call.`}
+              width={988}
+              height={331}
+              priority
+              className="hidden h-14 w-auto sm:block md:h-16"
+            />
           </Link>
+
+          <div className="ml-auto md:hidden">
+            <HeaderContactIcons />
+          </div>
 
           <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
             <div className="relative">
@@ -47,6 +68,7 @@ export function Header() {
             <Link href="/contact" className="inline-flex min-h-11 items-center font-semibold">
               Contact
             </Link>
+            <HeaderContactIcons />
             <button
               type="button"
               className="inline-flex min-h-12 items-center rounded-xl bg-saffron px-4 py-2 font-semibold text-ink hover:bg-saffron-dark"

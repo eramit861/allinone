@@ -1,13 +1,13 @@
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { TrackedLink } from "@/components/TrackedLink";
-import { siteConfig, telHref, whatsappHref } from "@/data/site";
+import { areaPhrase, siteConfig, telHref, whatsappHref } from "@/data/site";
 import { getService } from "@/data/services";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Contact us",
   description:
-    "Contact for home and office services in Mohali, Kharar and Chandigarh. Call, WhatsApp or send the enquiry form.",
+    `Contact for home and office services in ${areaPhrase()}. Call, WhatsApp or send the enquiry form.`,
   path: "/contact",
 });
 
@@ -24,7 +24,7 @@ export default async function ContactPage({
       <div>
         <h1 className="text-4xl font-bold">Contact {siteConfig.brandName}</h1>
         <p className="mt-3 text-muted">
-          Share your requirement for services in Mohali, Kharar or Chandigarh.
+          Share your requirement for services in {areaPhrase("or")}.
         </p>
         <dl className="mt-8 space-y-4">
           <div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Source_Sans_3 } from "next/font/google";
 import { Analytics } from "@/components/Analytics";
 import { Footer } from "@/components/Footer";
@@ -24,10 +24,31 @@ const body = Source_Sans_3({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: {
-    default: `${siteConfig.brandName} | Home and office services in Mohali, Kharar and Chandigarh`,
+    default: `${siteConfig.brandName} | ${siteConfig.tagline}`,
     template: `%s | ${siteConfig.brandName}`,
   },
   description: `Home cleaning, office cleaning, maid service, car cleaning, house shifting and catering in ${areaList()}.`,
+  applicationName: siteConfig.brandName,
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon-64x64.png", sizes: "64x64", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  manifest: "/manifest.webmanifest",
+  other: {
+    "msapplication-TileColor": "#0F2F56",
+    "msapplication-TileImage": "/icons/mstile-150x150.png",
+    "msapplication-config": "/browserconfig.xml",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0F2F56",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -36,13 +57,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     "@type": "LocalBusiness",
     name: siteConfig.brandName,
     url: siteConfig.siteUrl,
+    logo: `${siteConfig.siteUrl}/brand/logo-512.png`,
+    image: `${siteConfig.siteUrl}/images/og-home.webp`,
     telephone: siteConfig.phoneDisplay,
     email: siteConfig.email,
     address: {
       "@type": "PostalAddress",
       streetAddress: siteConfig.address,
-      addressLocality: "Mohali",
-      addressRegion: "Punjab",
+      addressLocality: siteConfig.primaryArea,
+      addressRegion: "Chandigarh",
       addressCountry: "IN",
     },
     areaServed: siteConfig.areas.map((area) => ({

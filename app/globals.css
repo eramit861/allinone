@@ -35,7 +35,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5.5rem;
+  scroll-padding-top: 6.5rem;
   scroll-padding-bottom: 7rem;
 }
 
@@ -70,6 +70,142 @@ h4 {
 
 .skip-link:focus {
   top: 1rem;
+}
+
+.home-hero {
+  position: relative;
+  background: #0f2f57;
+  color: white;
+}
+
+.home-hero-media {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+  touch-action: pan-y;
+  background: #0f2f57;
+}
+
+.home-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.home-hero-slide.is-active {
+  opacity: 1;
+}
+
+.home-hero-gradient {
+  display: none;
+}
+
+.home-hero-copy {
+  background: #0f2f57;
+  padding: 1.5rem 1rem 1.75rem;
+}
+
+.home-hero-copy-inner {
+  max-width: 36rem;
+}
+
+.home-hero-title {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 700;
+  color: white;
+}
+
+.home-hero-line {
+  margin-top: 0.75rem;
+  font-size: 1.05rem;
+  color: #e8eef6;
+}
+
+.home-hero-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(15 47 87 / 0.78);
+  color: white;
+  font-size: 1.6rem;
+  line-height: 1;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.home-hero-arrow-prev {
+  left: 0.75rem;
+}
+
+.home-hero-arrow-next {
+  right: 0.75rem;
+}
+
+.home-hero:hover .home-hero-arrow,
+.home-hero:focus-within .home-hero-arrow {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .home-hero-arrow {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 768px) {
+  .home-hero-media {
+    height: 520px;
+  }
+
+  .home-hero-gradient {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      #0f2f57 0%,
+      rgb(15 47 87 / 0.88) 34%,
+      rgb(15 47 87 / 0.35) 58%,
+      rgb(15 47 87 / 0) 78%
+    );
+  }
+
+  .home-hero-copy {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    background: transparent;
+    padding: 0 1.5rem;
+    pointer-events: none;
+  }
+
+  .home-hero-copy-inner {
+    pointer-events: auto;
+    margin-left: max(1rem, calc((100% - 72rem) / 2));
+    max-width: 34rem;
+  }
+
+  .home-hero-title {
+    font-size: 3.25rem;
+  }
+
+  .home-hero-line {
+    font-size: 1.2rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

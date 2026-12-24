@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { areaList, siteConfig, telHref, whatsappHref } from "@/data/site";
+import { areaPhrase, siteConfig, telHref, whatsappHref } from "@/data/site";
 import { getServiceHref, services } from "@/data/services";
 import { TrackedLink } from "@/components/TrackedLink";
 
@@ -8,9 +9,15 @@ export function Footer() {
     <footer className="mt-16 border-t border-line bg-ink text-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
         <div>
-          <p className="font-heading text-xl font-bold">{siteConfig.brandName}</p>
+          <Image
+            src="/brand/logo-horizontal-on-dark.webp"
+            alt={siteConfig.brandName}
+            width={988}
+            height={251}
+            className="h-12 w-auto md:h-14"
+          />
           <p className="mt-3 text-white/80">
-            Home and office services in {areaList()}.
+            Home and office services in {areaPhrase()}.
           </p>
           <p className="mt-3 text-sm text-white/70">Address: {siteConfig.address}</p>
           <p className="text-sm text-white/70">Hours: {siteConfig.hours}</p>

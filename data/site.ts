@@ -1,7 +1,7 @@
 export const siteConfig = {
   brandName: "Sevrion Services",
   legalName: "Sevrion Services",
-  tagline: "Home and office services in Mohali, Kharar and Chandigarh",
+  tagline: "Home and office services in Chandigarh, Mohali and Panchkula",
   phoneDisplay: "+91-7696480445",
   phoneTel: "+91-7696480445",
   whatsappDisplay: "+91-7696480445",
@@ -9,8 +9,8 @@ export const siteConfig = {
   email: "[EMAIL]",
   address: "[DETAILS]",
   hours: "[DETAILS]",
-  areas: ["Mohali", "Kharar", "Chandigarh"] as const,
-  primaryArea: "Mohali",
+  areas: ["Chandigarh", "Mohali", "Panchkula"] as const,
+  primaryArea: "Chandigarh",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "",
 };
@@ -33,7 +33,7 @@ export function telHref() {
 export function whatsappHref(serviceName?: string) {
   const digits = digitsOnly(siteConfig.whatsappNumber);
   const service = serviceName ? ` for ${serviceName}` : "";
-  const text = `Hello ${siteConfig.brandName}, I would like to discuss my requirement${service} in Mohali, Kharar or Chandigarh.`;
+  const text = `Hello ${siteConfig.brandName}, I would like to discuss my requirement${service} in ${areaPhrase("or")}.`;
   if (!digits) {
     return `/contact?service=${encodeURIComponent(serviceName ?? "")}`;
   }
@@ -43,4 +43,10 @@ export function whatsappHref(serviceName?: string) {
 
 export function areaList() {
   return siteConfig.areas.join(", ");
+}
+
+export function areaPhrase(joiner: "and" | "or" = "and") {
+  const areas = [...siteConfig.areas];
+  const last = areas.pop();
+  return `${areas.join(", ")} ${joiner} ${last}`;
 }
