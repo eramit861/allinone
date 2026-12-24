@@ -1,0 +1,46 @@
+export const siteConfig = {
+  brandName: "Sevrion Services",
+  legalName: "Sevrion Services",
+  tagline: "Home and office services in Mohali, Kharar and Chandigarh",
+  phoneDisplay: "+91-7696480445",
+  phoneTel: "+91-7696480445",
+  whatsappDisplay: "+91-7696480445",
+  whatsappNumber: "+91-7696480445",
+  email: "[EMAIL]",
+  address: "[DETAILS]",
+  hours: "[DETAILS]",
+  areas: ["Mohali", "Kharar", "Chandigarh"] as const,
+  primaryArea: "Mohali",
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "",
+};
+
+export type AreaName = (typeof siteConfig.areas)[number];
+
+export function isPlaceholder(value: string) {
+  return value.includes("[") && value.includes("]");
+}
+
+export function digitsOnly(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+export function telHref() {
+  const digits = digitsOnly(siteConfig.phoneTel);
+  return digits ? `tel:+${digits.startsWith("91") ? digits : `91${digits}`}` : "/contact";
+}
+
+export function whatsappHref(serviceName?: string) {
+  const digits = digitsOnly(siteConfig.whatsappNumber);
+  const service = serviceName ? ` for ${serviceName}` : "";
+  const text = `Hello ${siteConfig.brandName}, I would like to discuss my requirement${service} in Mohali, Kharar or Chandigarh.`;
+  if (!digits) {
+    return `/contact?service=${encodeURIComponent(serviceName ?? "")}`;
+  }
+  const phone = digits.startsWith("91") ? digits : `91${digits}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}
+
+export function areaList() {
+  return siteConfig.areas.join(", ");
+}
