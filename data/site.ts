@@ -11,11 +11,22 @@ export const siteConfig = {
   hours: "[DETAILS]",
   areas: ["Chandigarh", "Mohali", "Panchkula"] as const,
   primaryArea: "Chandigarh",
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  siteUrl: normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "",
 };
 
 export type AreaName = (typeof siteConfig.areas)[number];
+
+export function normalizeSiteUrl(value: string) {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    return "http://localhost:3000";
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
 
 export function isPlaceholder(value: string) {
   return value.includes("[") && value.includes("]");
