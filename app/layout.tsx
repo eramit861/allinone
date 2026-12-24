@@ -63,9 +63,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     email: siteConfig.email,
     address: {
       "@type": "PostalAddress",
-      streetAddress: siteConfig.address,
-      addressLocality: siteConfig.primaryArea,
-      addressRegion: "Chandigarh",
+      streetAddress: siteConfig.streetAddress,
+      addressLocality: siteConfig.addressLocality,
+      addressRegion: siteConfig.addressRegion,
+      postalCode: siteConfig.postalCode,
       addressCountry: "IN",
     },
     areaServed: siteConfig.areas.map((area) => ({

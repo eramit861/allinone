@@ -19,20 +19,12 @@ export function Header() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="inline-flex items-center" aria-label={siteConfig.brandName}>
             <Image
-              src="/brand/logo-mark.webp"
-              alt=""
-              width={512}
-              height={512}
-              priority
-              className="h-10 w-10 sm:hidden"
-            />
-            <Image
               src="/brand/logo-header-tagline.webp"
               alt={`${siteConfig.brandName}. Every service, one call.`}
               width={988}
               height={331}
               priority
-              className="hidden h-14 w-auto sm:block md:h-16"
+              className="h-10 w-auto sm:h-14 md:h-16"
             />
           </Link>
 

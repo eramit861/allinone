@@ -49,7 +49,11 @@ export default async function ContactPage({
           </div>
           <div>
             <dt className="font-semibold">Email</dt>
-            <dd>{siteConfig.email}</dd>
+            <dd>
+              <a href={`mailto:${siteConfig.email}`} className="text-teal underline">
+                {siteConfig.email}
+              </a>
+            </dd>
           </div>
           <div>
             <dt className="font-semibold">Address and hours</dt>

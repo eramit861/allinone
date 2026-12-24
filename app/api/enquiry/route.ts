@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
 import { siteConfig } from "@/data/site";
 import { getService, services } from "@/data/services";
+import { createMailTransport, enquiryMailbox } from "@/lib/mail";
+
+export const runtime = "nodejs";
 
 const rateLimit = new Map<string, { count: number; resetAt: number }>();
 
@@ -82,38 +84,37 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const toEmail = process.env.ENQUIRY_TO_EMAIL;
-  const fromEmail = process.env.ENQUIRY_FROM_EMAIL;
+  const transport = createMailTransport();
+  const mailbox = enquiryMailbox();
 
-  if (!apiKey || !toEmail || !fromEmail) {
+  if (!transport) {
     return NextResponse.json(
       {
         ok: false,
-        message: "Email is not configured yet. Please call or WhatsApp us, or add the email keys.",
+        message: "Email is not configured yet. Please call or WhatsApp us.",
       },
       { status: 503 },
     );
   }
 
   const serviceName = getService(serviceSlug)?.name ?? serviceSlug;
-  const resend = new Resend(apiKey);
 
-  const { error } = await resend.emails.send({
-    from: fromEmail,
-    to: toEmail,
-    subject: `New enquiry: ${serviceName} in ${area}`,
-    text: [
-      `Name: ${name}`,
-      `Mobile: ${mobile}`,
-      `Service: ${serviceName}`,
-      `Area: ${area}`,
-      `Preferred date: ${preferredDate}`,
-      `Message: ${message || "(none)"}`,
-    ].join("\n"),
-  });
-
-  if (error) {
+  try {
+    await transport.sendMail({
+      from: `Sevrion Services <${mailbox}>`,
+      to: mailbox,
+      replyTo: mailbox,
+      subject: `New enquiry: ${serviceName} in ${area}`,
+      text: [
+        `Name: ${name}`,
+        `Mobile: ${mobile}`,
+        `Service: ${serviceName}`,
+        `Area: ${area}`,
+        `Preferred date: ${preferredDate}`,
+        `Message: ${message || "(none)"}`,
+      ].join("\n"),
+    });
+  } catch {
     return NextResponse.json(
       { ok: false, message: "The enquiry could not be sent. Please call or WhatsApp us." },
       { status: 502 },

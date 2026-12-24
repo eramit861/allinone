@@ -35,8 +35,8 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-2xl font-bold text-ink">Email delivery</h2>
           <p className="mt-3">
-            Form submissions are sent to our business email through an email delivery service. That
-            provider processes the message so it can reach us.
+            Form submissions are sent to our business email at {siteConfig.email} through Hostinger
+            Email. Hostinger processes the message so it can reach us.
           </p>
         </section>
         <section>
@@ -57,7 +57,11 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="text-2xl font-bold text-ink">Contact</h2>
           <p className="mt-3">
-            For privacy questions, email {siteConfig.email} or call {siteConfig.phoneDisplay}.
+            For privacy questions, email{" "}
+            <a href={`mailto:${siteConfig.email}`} className="font-semibold text-teal underline">
+              {siteConfig.email}
+            </a>{" "}
+            or call {siteConfig.phoneDisplay}.
             Address: {siteConfig.address}.
           </p>
         </section>

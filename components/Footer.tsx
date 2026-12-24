@@ -49,7 +49,12 @@ export function Footer() {
                 {siteConfig.whatsappDisplay}
               </TrackedLink>
             </li>
-            <li>Email: {siteConfig.email}</li>
+            <li>
+              Email:{" "}
+              <a href={`mailto:${siteConfig.email}`} className="underline">
+                {siteConfig.email}
+              </a>
+            </li>
             <li>
               <Link href="/privacy-policy" className="underline">
                 Privacy policy
