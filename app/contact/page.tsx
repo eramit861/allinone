@@ -61,6 +61,8 @@ export default async function ContactPage({
               {siteConfig.address}
               <br />
               {siteConfig.hours}
+              <br />
+              {siteConfig.hoursClosed}
             </dd>
           </div>
         </dl>

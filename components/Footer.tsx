@@ -21,6 +21,7 @@ export function Footer() {
           </p>
           <p className="mt-3 text-sm text-white/70">Address: {siteConfig.address}</p>
           <p className="text-sm text-white/70">Hours: {siteConfig.hours}</p>
+          <p className="text-sm text-white/70">{siteConfig.hoursClosed}</p>
         </div>
         <div>
           <p className="font-semibold">Services</p>

@@ -4,7 +4,7 @@ Lead-generation website for Sevrion Services in Chandigarh, Mohali and Panchkula
 
 ## Edit business details
 
-Open `data/site.ts` to update brand name, phone, WhatsApp, email, address and hours. Hours are still a placeholder.
+Open `data/site.ts` to update brand name, phone, WhatsApp, email, address and hours.
 
 Service cards and all seven service pages live in `data/services.ts`.
 
@@ -38,4 +38,4 @@ Until `SMTP_PASSWORD` is set, the form shows a clear error and asks the visitor 
 
 ## Current build stage
 
-Home page, services hub, and all seven service pages are ready. Hours still need a real value in `data/site.ts`.
+Home page, services hub, and all seven service pages are ready.

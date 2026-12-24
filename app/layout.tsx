@@ -73,7 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       "@type": "City",
       name: area,
     })),
-    openingHours: siteConfig.hours,
+    openingHours: siteConfig.openingHours,
   };
 
   return (
