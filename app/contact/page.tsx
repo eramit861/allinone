@@ -69,6 +69,13 @@ export default async function ContactPage({
       </div>
       <div className="rounded-2xl border border-line bg-white p-6">
         <h2 className="text-2xl font-semibold">Enquiry form</h2>
+        <p className="mt-2 text-sm text-muted">
+          Need a detailed estimate?{" "}
+          <a className="font-semibold text-teal underline" href={`/enquire${selected ? `?service=${selected.slug}` : ""}`}>
+            Answer the questionnaire
+          </a>
+          .
+        </p>
         <div className="mt-4">
           <EnquiryForm defaultService={selected?.slug ?? ""} />
         </div>

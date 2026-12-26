@@ -61,6 +61,11 @@ export function Footer() {
                 Privacy policy
               </Link>
             </li>
+            <li>
+              <Link href="/login" className="underline">
+                Customer login
+              </Link>
+            </li>
           </ul>
         </div>
       </div>
