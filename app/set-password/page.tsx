@@ -4,11 +4,12 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthCard, authFieldClass } from "@/components/AuthCard";
+import { emailLinkParam } from "@/lib/emailLinkParams";
 
 export default function SetPasswordPage() {
   const params = useSearchParams();
-  const [email, setEmail] = useState(params.get("email") ?? "");
-  const [token] = useState(params.get("token") ?? "");
+  const [email, setEmail] = useState(emailLinkParam(params, "email"));
+  const [token] = useState(emailLinkParam(params, "token"));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");

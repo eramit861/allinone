@@ -26,6 +26,17 @@ class CustomerAuthTest extends TestCase
         Mail::fake();
     }
 
+    public function test_plain_text_links_keep_the_query_ampersand(): void
+    {
+        $verify = (new VerifyEmailMail('Amit', 'https://sevrionservices.com/verify?lead=1&token=abc'))->render();
+        $this->assertStringContainsString('lead=1&token=abc', $verify);
+        $this->assertStringNotContainsString('&amp;', $verify);
+
+        $setup = (new SetPasswordMail('Amit', 'https://sevrionservices.com/set-password?email=a%40example.com&token=abc'))->render();
+        $this->assertStringContainsString('email=a%40example.com&token=abc', $setup);
+        $this->assertStringNotContainsString('&amp;', $setup);
+    }
+
     public function test_guest_lead_sends_verification_and_hides_estimate_email_until_verified(): void
     {
         $leadId = $this->createLead();

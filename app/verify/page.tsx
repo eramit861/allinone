@@ -4,12 +4,13 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthCard, authFieldClass } from "@/components/AuthCard";
+import { emailLinkParam } from "@/lib/emailLinkParams";
 
 export default function VerifyPage() {
   const params = useSearchParams();
-  const lead = params.get("lead") ?? "";
-  const email = params.get("email") ?? "";
-  const tokenFromUrl = params.get("token") ?? "";
+  const lead = emailLinkParam(params, "lead");
+  const email = emailLinkParam(params, "email");
+  const tokenFromUrl = emailLinkParam(params, "token");
   const [token, setToken] = useState(tokenFromUrl);
   const [message, setMessage] = useState(lead ? "Check your email for the verification link." : "");
   const [error, setError] = useState("");
