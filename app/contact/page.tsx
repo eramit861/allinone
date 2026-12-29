@@ -2,6 +2,7 @@ import { EnquiryForm } from "@/components/EnquiryForm";
 import { TrackedLink } from "@/components/TrackedLink";
 import { areaPhrase, siteConfig, telHref, whatsappHref } from "@/data/site";
 import { getService } from "@/data/services";
+import { enquireHref } from "@/lib/enquireHref";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -71,7 +72,7 @@ export default async function ContactPage({
         <h2 className="text-2xl font-semibold">Enquiry form</h2>
         <p className="mt-2 text-sm text-muted">
           Need a detailed estimate?{" "}
-          <a className="font-semibold text-teal underline" href={`/enquire${selected ? `?service=${selected.slug}` : ""}`}>
+          <a className="font-semibold text-teal underline" href={enquireHref(selected?.slug)}>
             Answer the questionnaire
           </a>
           .

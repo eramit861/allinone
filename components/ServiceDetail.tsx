@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
 import { siteConfig, whatsappHref } from "@/data/site";
 import { getRelatedServices, getServiceHref, type Service } from "@/data/services";
+import { enquireHref } from "@/lib/enquireHref";
 
 export function ServiceDetail({ service }: { service: Service }) {
   const related = getRelatedServices(service);
@@ -73,7 +74,7 @@ export function ServiceDetail({ service }: { service: Service }) {
             / {service.name}
           </p>
           <h1 className="mt-3 max-w-3xl text-4xl font-bold md:text-5xl">{service.h1}</h1>
-          <HeroActions serviceName={service.name} />
+          <HeroActions serviceSlug={service.slug} serviceName={service.name} />
         </div>
       </section>
 
@@ -88,6 +89,11 @@ export function ServiceDetail({ service }: { service: Service }) {
               ))}
             </ul>
             <h2 className="mt-6 text-xl font-semibold">Contact us</h2>
+            <p className="mt-2 text-sm text-muted">
+              <Link href={enquireHref(service.slug)} className="font-semibold text-teal underline">
+                Answer the {service.name} questionnaire
+              </Link>
+            </p>
             <div className="mt-4">
               <EnquiryForm defaultService={service.slug} compact />
             </div>

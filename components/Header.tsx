@@ -6,12 +6,11 @@ import { useState } from "react";
 import { siteConfig } from "@/data/site";
 import { getServiceHref, services } from "@/data/services";
 import { HeaderContactIcons } from "@/components/HeaderContactIcons";
-import { QuoteDialog } from "@/components/QuoteDialog";
+import { enquireHref } from "@/lib/enquireHref";
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
-  const [quoteOpen, setQuoteOpen] = useState(false);
 
   return (
     <>
@@ -61,13 +60,12 @@ export function Header() {
               Contact
             </Link>
             <HeaderContactIcons />
-            <button
-              type="button"
+            <Link
+              href={enquireHref()}
               className="inline-flex min-h-12 items-center rounded-xl bg-saffron px-4 py-2 font-semibold text-ink hover:bg-saffron-dark"
-              onClick={() => setQuoteOpen(true)}
             >
               Get a Free Quote
-            </button>
+            </Link>
           </nav>
 
           <button
@@ -112,20 +110,16 @@ export function Header() {
             >
               Contact
             </Link>
-            <button
-              type="button"
+            <Link
+              href={enquireHref()}
               className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-saffron px-4 py-3 font-semibold"
-              onClick={() => {
-                setMenuOpen(false);
-                setQuoteOpen(true);
-              }}
+              onClick={() => setMenuOpen(false)}
             >
               Get a Free Quote
-            </button>
+            </Link>
           </div>
         ) : null}
       </header>
-      <QuoteDialog open={quoteOpen} onClose={() => setQuoteOpen(false)} />
     </>
   );
 }

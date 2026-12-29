@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { siteConfig } from "@/data/site";
 import { services } from "@/data/services";
+import { enquireHref } from "@/lib/enquireHref";
 
 type Option = { label: string; value: string };
 type ShowIf = { key: string; equals?: string; contains?: string };
@@ -251,7 +252,11 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         <select
           className={fieldClass}
           value={service}
-          onChange={(event) => setService(event.target.value)}
+          onChange={(event) => {
+            const nextService = event.target.value;
+            setService(nextService);
+            router.replace(enquireHref(nextService));
+          }}
         >
           <option value="">Select a service</option>
           {services.map((item) => (

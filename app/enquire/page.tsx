@@ -1,5 +1,8 @@
-import { EnquireWizard } from "@/components/EnquireWizard";
+import { redirect } from "next/navigation";
+import { EnquireScreen } from "@/components/EnquireScreen";
 import { areaPhrase } from "@/data/site";
+import { getService } from "@/data/services";
+import { enquireHref } from "@/lib/enquireHref";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -15,17 +18,11 @@ export default async function EnquirePage({
   searchParams: Promise<{ service?: string }>;
 }) {
   const params = await searchParams;
+  const service = params.service ? getService(params.service) : undefined;
 
-  return (
-    <div className="mx-auto max-w-xl px-4 py-12">
-      <h1 className="text-4xl font-bold">Request a detailed quote</h1>
-      <p className="mt-3 text-muted">
-        Share the job details for services in {areaPhrase("or")}. We use your answers to prepare an
-        estimate. The short contact form stays on the contact page.
-      </p>
-      <div className="mt-8 rounded-2xl border border-line bg-white p-5">
-        <EnquireWizard defaultService={params.service ?? ""} />
-      </div>
-    </div>
-  );
+  if (params.service && service) {
+    redirect(enquireHref(service.slug));
+  }
+
+  return <EnquireScreen />;
 }

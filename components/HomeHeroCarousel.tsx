@@ -150,7 +150,7 @@ export function HomeHeroCarousel({ areaPhrase, services }: Props) {
           <p className="sr-only" aria-live="polite">
             {currentService.name}
           </p>
-          <HeroActions serviceName={currentService.name} />
+          <HeroActions serviceSlug={currentService.slug} serviceName={currentService.name} />
         </div>
       </div>
     </section>
