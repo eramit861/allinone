@@ -10,6 +10,7 @@ use App\Models\GuestVerification;
 use App\Models\Lead;
 use App\Models\PasswordSetupToken;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -74,24 +75,26 @@ class CustomerAccessService
             ]);
         }
 
-        $record->forceFill(['verified_at' => now()])->save();
+        return DB::transaction(function () use ($lead, $record) {
+            $user = $this->customerFor($lead->name, $lead->email, $lead->mobile);
+            $user->forceFill(['email_verified_at' => $user->email_verified_at ?? now()])->save();
 
-        $user = $this->customerFor($lead->name, $lead->email, $lead->mobile);
-        $user->forceFill(['email_verified_at' => $user->email_verified_at ?? now()])->save();
+            $lead->forceFill([
+                'user_id' => $user->id,
+                'status' => 'verified',
+                'verified_at' => now(),
+            ])->save();
 
-        $lead->forceFill([
-            'user_id' => $user->id,
-            'status' => 'verified',
-            'verified_at' => now(),
-        ])->save();
+            $record->forceFill(['verified_at' => now()])->save();
 
-        $this->sendEstimate($lead->fresh(['service', 'estimate']));
+            $this->sendEstimate($lead->fresh(['service', 'estimate']));
 
-        if (! $user->password_set_at) {
-            $this->sendPasswordSetup($user, 'set_password');
-        }
+            if (! $user->password_set_at) {
+                $this->sendPasswordSetup($user, 'set_password');
+            }
 
-        return $user;
+            return $user;
+        });
     }
 
     public function verifyAccount(string $email, string $token): User
@@ -185,10 +188,15 @@ class CustomerAccessService
 
         if ($user) {
             if ($mobile && ! $user->mobile) {
+                $this->assertMobileAvailable($mobile, $user->id);
                 $user->forceFill(['mobile' => $mobile])->save();
             }
 
             return $user;
+        }
+
+        if ($mobile) {
+            $this->assertMobileAvailable($mobile);
         }
 
         return User::query()->create([
@@ -199,6 +207,20 @@ class CustomerAccessService
             'is_active' => true,
             'password' => Hash::make(Str::random(32)),
         ]);
+    }
+
+    private function assertMobileAvailable(string $mobile, ?int $ignoreUserId = null): void
+    {
+        $taken = User::query()
+            ->where('mobile', $mobile)
+            ->when($ignoreUserId, fn ($query) => $query->where('id', '!=', $ignoreUserId))
+            ->exists();
+
+        if ($taken) {
+            throw ValidationException::withMessages([
+                'token' => 'This mobile number is already used by another account. Please log in, or send a new request with a different number.',
+            ]);
+        }
     }
 
     private function sendEstimate(Lead $lead): void

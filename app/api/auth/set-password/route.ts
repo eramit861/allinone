@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiBaseUrl } from "@/lib/adminApi";
+import { CUSTOMER_TOKEN_COOKIE } from "@/lib/customerApi";
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -8,5 +9,21 @@ export async function POST(request: Request) {
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return NextResponse.json(await response.json(), { status: response.status });
+  const data = await response.json();
+
+  if (!response.ok) {
+    return NextResponse.json(data, { status: response.status });
+  }
+
+  const result = NextResponse.json({ user: data.user, message: data.message });
+  if (data.token) {
+    result.cookies.set(CUSTOMER_TOKEN_COOKIE, data.token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 12,
+    });
+  }
+  return result;
 }

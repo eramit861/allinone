@@ -1,72 +1,47 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { siteConfig } from "@/data/site";
+import { EstimatePanel } from "@/components/enquire/EstimatePanel";
+import { QuestionField } from "@/components/enquire/QuestionField";
+import { ChoiceCards } from "@/components/enquire/ChoiceCards";
+import { siteConfig, whatsappHref } from "@/data/site";
 import { services } from "@/data/services";
+import { trackEvent } from "@/lib/analytics";
 import { enquireHref } from "@/lib/enquireHref";
+import {
+  Answers,
+  Estimate,
+  FLOW_STEPS,
+  FlowStepId,
+  PACKAGE_PRESETS,
+  Question,
+  canPreview,
+  defaultNumberValue,
+  missingRequired,
+  questionsForStep,
+  storageKey,
+} from "@/lib/enquireFlow";
 
-type Option = { label: string; value: string };
-type ShowIf = { key: string; equals?: string; contains?: string };
-type Question = {
-  key: string;
-  label: string;
-  type: string;
-  step: number;
-  step_title: string;
-  is_required: boolean;
-  help_text?: string | null;
-  show_if?: ShowIf | null;
-  options: Option[];
+type SavedDraft = {
+  answers: Answers;
+  society: string;
+  step: FlowStepId;
 };
-type Estimate = {
-  prices_visible: boolean;
-  billing: string;
-  minutes_min: number;
-  minutes_typical: number;
-  minutes_max: number;
-  visits_per_month: number;
-  assumptions: string[];
-  lines: { name: string; quantity: number; unit: string; minutes_typical: number }[];
-  quote_note: string;
-  one_time_min_paise?: number | null;
-  one_time_max_paise?: number | null;
-  monthly_min_paise?: number | null;
-  monthly_max_paise?: number | null;
-};
-
-const fieldClass =
-  "mt-1 w-full rounded-xl border border-line bg-white px-3 py-3 text-base text-ink";
-
-function rupees(paise?: number | null) {
-  if (!paise) {
-    return "";
-  }
-  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
-}
-
-function visible(question: Question, answers: Record<string, string | string[]>) {
-  if (!question.show_if) {
-    return true;
-  }
-  const current = answers[question.show_if.key];
-  if (question.show_if.equals) {
-    return String(current ?? "") === question.show_if.equals;
-  }
-  if (question.show_if.contains) {
-    return Array.isArray(current) && current.includes(question.show_if.contains);
-  }
-  return true;
-}
 
 export function EnquireWizard({ defaultService = "" }: { defaultService?: string }) {
   const router = useRouter();
-  const [service, setService] = useState(defaultService);
+  const service = defaultService;
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [answers, setAnswers] = useState<Answers>({});
+  const [society, setSociety] = useState("");
   const [photos, setPhotos] = useState<FileList | null>(null);
-  const [stepIndex, setStepIndex] = useState(0);
+  const [step, setStep] = useState<FlowStepId>(1);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [estimateError, setEstimateError] = useState("");
+  const [estimateLoading, setEstimateLoading] = useState(false);
+  const [estimateOpen, setEstimateOpen] = useState(false);
   const [contact, setContact] = useState({
     name: "",
     email: "",
@@ -74,25 +49,25 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
     consent: false,
     company: "",
   });
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [loadingQuestions, setLoadingQuestions] = useState(Boolean(defaultService));
   const [pending, setPending] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const steps = useMemo(() => {
-    const titles = new Map<number, string>();
-    questions.forEach((question) => titles.set(question.step, question.step_title));
-    return [...titles.entries()].sort((a, b) => a[0] - b[0]);
-  }, [questions]);
-
-  const currentStep = steps[stepIndex]?.[0];
-  const currentQuestions = questions.filter(
-    (question) => question.step === currentStep && visible(question, answers),
+  const stepQuestions = useMemo(
+    () => questionsForStep(questions, step, answers),
+    [questions, step, answers],
   );
-  const onEstimateStep = steps.length > 0 && stepIndex === steps.length;
-  const onContactStep = steps.length > 0 && stepIndex === steps.length + 1;
+  const tuckedQuestions = useMemo(
+    () => questionsForStep(questions, 4, answers),
+    [questions, answers],
+  );
+  const packages = PACKAGE_PRESETS[service] ?? [];
 
   useEffect(() => {
     if (!service) {
-      setQuestions([]);
       return;
     }
 
@@ -103,99 +78,181 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         if (!response.ok) {
           throw new Error(data.message ?? "The questionnaire could not be loaded.");
         }
+        if (cancelled) {
+          return;
+        }
+        const nextQuestions: Question[] = data.questionnaire.questions ?? [];
+        const saved = readDraft(service);
+        const nextAnswers = { ...defaultsFor(nextQuestions), ...(saved?.answers ?? {}) };
+        setQuestions(nextQuestions);
+        setAnswers(nextAnswers);
+        setSociety(saved?.society ?? "");
+        setStep(saved?.step ?? 1);
+        setEstimate(null);
+        setLoadError("");
+      })
+      .catch((loadFailure: Error) => {
         if (!cancelled) {
-          setQuestions(data.questionnaire.questions ?? []);
-          setAnswers({});
-          setEstimate(null);
-          setStepIndex(0);
+          setLoadError(loadFailure.message);
         }
       })
-      .catch((loadError: Error) => {
-        if (!cancelled) {
-          setError(loadError.message);
-        }
+      .finally(() => {
+        setLoadingQuestions(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [service]);
+  }, [service, reloadKey]);
 
-  function setAnswer(key: string, value: string | string[]) {
-    setAnswers((current) => ({ ...current, [key]: value }));
-  }
+  useEffect(() => {
+    if (!service || questions.length === 0) {
+      return;
+    }
+    const draft: SavedDraft = { answers, society, step };
+    window.localStorage.setItem(storageKey(service), JSON.stringify(draft));
+  }, [answers, society, step, service, questions.length]);
 
-  function missingRequired(list: Question[]) {
-    return list.find((question) => {
-      if (!question.is_required || question.type === "photos") {
-        return false;
-      }
-      const value = answers[question.key];
-      return value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
-    });
-  }
+  useEffect(() => {
+    if (!service) {
+      return;
+    }
+    trackEvent("enquire_step_view", { service, step: FLOW_STEPS[step - 1].title });
+  }, [service, step]);
 
-  async function loadEstimate() {
-    setPending(true);
-    setError("");
-    try {
-      const response = await fetch("/api/estimates/preview", {
+  useEffect(() => {
+    if (!service || !canPreview(answers)) {
+      return;
+    }
+
+    const handle = window.setTimeout(() => {
+      setEstimateLoading(true);
+      setEstimateError("");
+      fetch("/api/estimates/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ service, answers }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.message ?? "The estimate could not be prepared.");
-        return false;
+      })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.message ?? "The estimate could not be prepared.");
+          }
+          setEstimate(data.estimate);
+          trackEvent("enquire_estimate_view", { service });
+        })
+        .catch((previewError: Error) => {
+          setEstimateError(previewError.message);
+        })
+        .finally(() => setEstimateLoading(false));
+    }, 350);
+
+    return () => window.clearTimeout(handle);
+  }, [service, answers]);
+
+  function setAnswer(key: string, value: string | string[]) {
+    setAnswers((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function applyPackage(presetId: string) {
+    const preset = packages.find((item) => item.id === presetId);
+    if (!preset) {
+      return;
+    }
+    setAnswers((current) => ({ ...current, ...preset.answers }));
+  }
+
+  function removeLine(lineName: string) {
+    const lower = lineName.toLowerCase();
+    const matchers: { test: string; key: string; clear: string | string[] }[] = [
+      { test: "fridge", key: "fridge", clear: "no" },
+      { test: "chimney", key: "chimney", clear: "no" },
+      { test: "sofa", key: "sofa", clear: "no" },
+      { test: "bed", key: "beds", clear: "no" },
+      { test: "balcony", key: "balconies", clear: "0" },
+      { test: "pet", key: "pets", clear: "no" },
+      { test: "carpet", key: "carpet_sqft", clear: "" },
+      { test: "glass", key: "glass", clear: "no" },
+      { test: "pantry", key: "pantry", clear: "no" },
+      { test: "seat shampoo", key: "seat_shampoo", clear: "no" },
+      { test: "engine", key: "engine", clear: "no" },
+    ];
+    const match = matchers.find((item) => lower.includes(item.test));
+    if (match) {
+      setAnswer(match.key, match.clear);
+      return;
+    }
+    if (Array.isArray(answers.duties)) {
+      const duty = questions
+        .find((question) => question.key === "duties")
+        ?.options.find((option) => lower.includes(option.label.toLowerCase().split(" ")[0]));
+      if (duty) {
+        setAnswer(
+          "duties",
+          answers.duties.filter((value) => value !== duty.value),
+        );
       }
-      setEstimate(data.estimate);
-      return true;
-    } catch {
-      setError("The estimate could not be prepared. Please call or WhatsApp us.");
-      return false;
-    } finally {
-      setPending(false);
     }
   }
 
-  async function goNext() {
+  function validateStep(current: FlowStepId) {
+    const nextErrors: Record<string, string> = {};
+    if (current < 4) {
+      questionsForStep(questions, current, answers).forEach((question) => {
+        if (missingRequired([question], answers)) {
+          nextErrors[question.key] = `${question.label} is required.`;
+        }
+      });
+    }
+    if (current === 4) {
+      if (contact.name.trim().length < 2) {
+        nextErrors.name = "Please enter your name.";
+      }
+      if (!contact.email.includes("@")) {
+        nextErrors.email = "Please enter a valid email.";
+      }
+      if (!/^[6-9]\d{9}$/.test(contact.mobile.replace(/\D/g, "").slice(-10))) {
+        nextErrors.mobile = "Please enter a 10-digit mobile number.";
+      }
+      if (!contact.consent) {
+        nextErrors.consent = "Please confirm that we may contact you about this enquiry.";
+      }
+    }
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
+
+  function goNext() {
     setError("");
     if (!service) {
       setError("Please select a service.");
       return;
     }
-    if (!onEstimateStep && !onContactStep) {
-      const missing = missingRequired(currentQuestions);
-      if (missing) {
-        setError(`${missing.label} is required.`);
-        return;
-      }
-      if (stepIndex === steps.length - 1) {
-        const ok = await loadEstimate();
-        if (!ok) {
-          return;
-        }
-      }
-      setStepIndex((value) => value + 1);
+    if (!validateStep(step)) {
       return;
     }
-    if (onEstimateStep) {
-      setStepIndex((value) => value + 1);
-    }
+    trackEvent("enquire_step_complete", { service, step: FLOW_STEPS[step - 1].title });
+    setStep((current) => Math.min(4, current + 1) as FlowStepId);
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
-
-    if (!contact.consent) {
-      setError("Please confirm that we may contact you about this enquiry.");
+    if (!validateStep(4)) {
       return;
     }
 
     setPending(true);
     try {
+      const notes = [society ? `Sector or society: ${society}` : "", String(answers.notes ?? "")]
+        .filter(Boolean)
+        .join("\n");
+      const payloadAnswers = { ...answers, notes };
       const payload = {
         service,
         name: contact.name,
@@ -203,7 +260,7 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         mobile: contact.mobile.replace(/\D/g, "").slice(-10),
         area: String(answers.area ?? ""),
         consent: true,
-        answers,
+        answers: payloadAnswers,
         company: contact.company,
       };
 
@@ -237,7 +294,10 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         return;
       }
 
-      router.push(`/verify?lead=${data.lead_id}`);
+      window.localStorage.removeItem(storageKey(service));
+      trackEvent("enquire_submit", { service });
+      trackEvent("form_submit", { service });
+      router.push(`/verify?lead=${data.lead_id}&email=${encodeURIComponent(contact.email)}`);
     } catch {
       setError("The enquiry could not be sent. Please call or WhatsApp us.");
     } finally {
@@ -245,247 +305,264 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
     }
   }
 
-  return (
-    <form onSubmit={onSubmit} className="space-y-5 pb-24 md:pb-0" noValidate>
-      <label className="block text-sm font-semibold">
-        Service
-        <select
-          className={fieldClass}
-          value={service}
-          onChange={(event) => {
-            const nextService = event.target.value;
-            setService(nextService);
-            router.replace(enquireHref(nextService));
+  if (!defaultService && !service) {
+    return (
+      <div className="enquire-service-pick">
+        <ChoiceCards
+          legend="Choose a service"
+          name="service"
+          value=""
+          options={services.map((item) => ({ label: item.name, value: item.slug }))}
+          onChange={(slug) => router.push(enquireHref(slug))}
+        />
+      </div>
+    );
+  }
+
+  if (loadingQuestions) {
+    return <p className="enquire-status">Loading questions...</p>;
+  }
+
+  if (loadError) {
+    return (
+      <div className="enquire-status">
+        <p>{loadError}</p>
+        <button
+          type="button"
+          className="enquire-primary"
+          onClick={() => {
+            setLoadingQuestions(true);
+            setLoadError("");
+            setReloadKey((value) => value + 1);
           }}
         >
-          <option value="">Select a service</option>
-          {services.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          Try again
+        </button>
+      </div>
+    );
+  }
 
-      {steps.length > 0 ? (
-        <p className="text-sm text-muted">
-          Step {Math.min(stepIndex + 1, steps.length + 2)} of {steps.length + 2}
-          {currentStep && !onEstimateStep && !onContactStep ? ` · ${steps[stepIndex][1]}` : ""}
-          {onEstimateStep ? " · Estimate" : ""}
-          {onContactStep ? " · Your details" : ""}
-        </p>
-      ) : null}
-
-      {!onEstimateStep && !onContactStep
-        ? currentQuestions.map((question) => (
-            <div key={question.key}>
-              {question.type === "multiselect" ? (
-                <fieldset>
-                  <legend className="text-sm font-semibold">{question.label}</legend>
-                  <div className="mt-2 grid gap-2">
-                    {question.options.map((option) => {
-                      const selected = Array.isArray(answers[question.key])
-                        ? (answers[question.key] as string[])
-                        : [];
-                      return (
-                        <label key={option.value} className="flex items-center gap-3 text-sm">
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5"
-                            checked={selected.includes(option.value)}
-                            onChange={(event) => {
-                              const next = event.target.checked
-                                ? [...selected, option.value]
-                                : selected.filter((value) => value !== option.value);
-                              setAnswer(question.key, next);
-                            }}
-                          />
-                          {option.label}
-                        </label>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              ) : question.type === "photos" ? (
-                <label className="block text-sm font-semibold">
-                  {question.label}
-                  <input
-                    className={fieldClass}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(event) => setPhotos(event.target.files)}
-                  />
-                </label>
-              ) : question.type === "select" ? (
-                <label className="block text-sm font-semibold">
-                  {question.label}
-                  <select
-                    className={fieldClass}
-                    value={String(answers[question.key] ?? "")}
-                    onChange={(event) => setAnswer(question.key, event.target.value)}
-                  >
-                    <option value="">Select</option>
-                    {question.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : question.type === "textarea" ? (
-                <label className="block text-sm font-semibold">
-                  {question.label}
-                  <textarea
-                    className={`${fieldClass} min-h-28`}
-                    value={String(answers[question.key] ?? "")}
-                    onChange={(event) => setAnswer(question.key, event.target.value)}
-                  />
-                </label>
-              ) : (
-                <label className="block text-sm font-semibold">
-                  {question.label}
-                  <input
-                    className={fieldClass}
-                    type={question.type === "number" ? "number" : question.type}
-                    value={String(answers[question.key] ?? "")}
-                    onChange={(event) => setAnswer(question.key, event.target.value)}
-                  />
-                </label>
-              )}
-              {question.help_text ? <p className="mt-1 text-sm text-muted">{question.help_text}</p> : null}
-            </div>
-          ))
-        : null}
-
-      {onEstimateStep && estimate ? (
-        <div className="space-y-4 rounded-2xl border border-line bg-white p-4">
-          <h2 className="text-xl font-semibold">Estimate</h2>
-          <p className="text-sm text-muted">{estimate.quote_note}</p>
-          <p>
-            Time range: {estimate.minutes_min} to {estimate.minutes_max} minutes
-            {estimate.billing === "monthly" ? " per visit or day, before monthly total" : ""}.
-          </p>
-          {estimate.prices_visible ? (
-            <p className="text-lg font-semibold">
-              {estimate.billing === "monthly"
-                ? `${rupees(estimate.monthly_min_paise)} to ${rupees(estimate.monthly_max_paise)} per month`
-                : `${rupees(estimate.one_time_min_paise)} to ${rupees(estimate.one_time_max_paise)}`}
-            </p>
-          ) : (
-            <p className="font-semibold">Final quote after confirmation. Rates are not shown yet.</p>
-          )}
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {estimate.lines.map((line) => (
-              <li key={line.name}>
-                {line.name}: {line.quantity} {line.unit}
+  return (
+    <div className="enquire-shell">
+      <form onSubmit={onSubmit} className="enquire-form" noValidate>
+        <div className="enquire-progress" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-label="Quote progress">
+          <ol>
+            {FLOW_STEPS.map((item) => (
+              <li
+                key={item.id}
+                className={item.id < step ? "is-done" : item.id === step ? "is-current" : ""}
+              >
+                <span className="enquire-step-index" aria-hidden="true">
+                  {item.id < step ? "✓" : item.id}
+                </span>
+                <span>{item.title}</span>
               </li>
             ))}
-          </ul>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-            {estimate.assumptions.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {onContactStep ? (
-        <div className="space-y-4">
-          <label className="block text-sm font-semibold">
-            Name
-            <input
-              className={fieldClass}
-              value={contact.name}
-              onChange={(event) => setContact({ ...contact, name: event.target.value })}
-              autoComplete="name"
-            />
-          </label>
-          <label className="block text-sm font-semibold">
-            Email
-            <input
-              className={fieldClass}
-              type="email"
-              value={contact.email}
-              onChange={(event) => setContact({ ...contact, email: event.target.value })}
-              autoComplete="email"
-            />
-          </label>
-          <label className="block text-sm font-semibold">
-            Mobile
-            <input
-              className={fieldClass}
-              type="tel"
-              inputMode="numeric"
-              value={contact.mobile}
-              onChange={(event) => setContact({ ...contact, mobile: event.target.value })}
-              autoComplete="tel"
-            />
-          </label>
-          <div className="hidden" aria-hidden="true">
-            <label>
-              Company
-              <input
-                tabIndex={-1}
-                autoComplete="off"
-                value={contact.company}
-                onChange={(event) => setContact({ ...contact, company: event.target.value })}
-              />
-            </label>
+          </ol>
+          <div className="enquire-progress-bar">
+            <span style={{ width: `${step * 25}%` }} />
           </div>
-          <label className="flex items-start gap-3 text-sm leading-6">
-            <input
-              className="mt-1 h-5 w-5"
-              type="checkbox"
-              checked={contact.consent}
-              onChange={(event) => setContact({ ...contact, consent: event.target.checked })}
-            />
-            <span>
-              I agree that {siteConfig.brandName} may contact me about this enquiry. See the{" "}
-              <a className="font-semibold text-teal underline" href="/privacy-policy">
-                privacy policy
-              </a>
-              .
-            </span>
-          </label>
+          <p className="enquire-progress-now">
+            Step {step} of 4 · {FLOW_STEPS[step - 1].title}
+          </p>
         </div>
-      ) : null}
 
-      {error ? (
-        <p className="rounded-xl bg-red-50 px-3 py-3 text-sm text-danger" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {stepIndex > 0 ? (
-          <button
-            type="button"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line px-5 py-3 font-semibold"
-            onClick={() => setStepIndex((value) => Math.max(0, value - 1))}
-          >
-            Back
-          </button>
+        {step === 2 && packages.length > 0 ? (
+          <ChoiceCards
+            legend="Popular packages"
+            name="package"
+            value={selectedPackage(packages, answers)}
+            options={packages.map((item) => ({ label: item.label, value: item.id, detail: item.detail }))}
+            onChange={applyPackage}
+          />
         ) : null}
-        {onContactStep ? (
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-teal px-5 py-3 font-semibold text-white hover:bg-teal-dark disabled:opacity-70"
-          >
-            {pending ? "Sending..." : "Send questionnaire"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={goNext}
-            className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-teal px-5 py-3 font-semibold text-white hover:bg-teal-dark disabled:opacity-70"
-          >
-            {pending ? "Please wait..." : "Continue"}
-          </button>
-        )}
-      </div>
-    </form>
+
+        {step < 4
+          ? stepQuestions.map((question) => (
+              <QuestionField
+                key={question.key}
+                question={question}
+                answers={answers}
+                photos={photos}
+                error={fieldErrors[question.key]}
+                onAnswer={setAnswer}
+                onPhotos={setPhotos}
+              />
+            ))
+          : null}
+
+        {step === 1 ? (
+          <label className="enquire-label">
+            Sector or society, optional
+            <input
+              className="enquire-input"
+              type="search"
+              value={society}
+              onChange={(event) => setSociety(event.target.value)}
+              placeholder="Sector 70 or society name"
+              autoComplete="off"
+            />
+            <span className="enquire-help">We save this with your notes. A society list is not available yet.</span>
+          </label>
+        ) : null}
+
+        {step === 4 ? (
+          <div className="enquire-contact">
+            <label className="enquire-label">
+              Name
+              <input
+                className="enquire-input"
+                value={contact.name}
+                onChange={(event) => setContact({ ...contact, name: event.target.value })}
+                autoComplete="name"
+              />
+              {fieldErrors.name ? <span className="enquire-error">{fieldErrors.name}</span> : null}
+            </label>
+            <label className="enquire-label">
+              Email
+              <input
+                className="enquire-input"
+                type="email"
+                inputMode="email"
+                value={contact.email}
+                onChange={(event) => setContact({ ...contact, email: event.target.value })}
+                autoComplete="email"
+              />
+              {fieldErrors.email ? <span className="enquire-error">{fieldErrors.email}</span> : null}
+            </label>
+            <label className="enquire-label">
+              Mobile
+              <input
+                className="enquire-input"
+                type="tel"
+                inputMode="numeric"
+                value={contact.mobile}
+                onChange={(event) => setContact({ ...contact, mobile: event.target.value })}
+                autoComplete="tel"
+              />
+              {fieldErrors.mobile ? <span className="enquire-error">{fieldErrors.mobile}</span> : null}
+            </label>
+            <div className="hidden" aria-hidden="true">
+              <label>
+                Company
+                <input
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={contact.company}
+                  onChange={(event) => setContact({ ...contact, company: event.target.value })}
+                />
+              </label>
+            </div>
+            <label className="enquire-check">
+              <input
+                type="checkbox"
+                checked={contact.consent}
+                onChange={(event) => setContact({ ...contact, consent: event.target.checked })}
+              />
+              <span>
+                I agree that {siteConfig.brandName} may contact me about this enquiry. See the{" "}
+                <a className="font-semibold underline" href="/privacy-policy">
+                  privacy policy
+                </a>
+                .
+              </span>
+            </label>
+            {fieldErrors.consent ? <p className="enquire-error">{fieldErrors.consent}</p> : null}
+            <details className="enquire-optional">
+              <summary>Photos and notes, optional</summary>
+              {tuckedQuestions.map((question) => (
+                <QuestionField
+                  key={question.key}
+                  question={question}
+                  answers={answers}
+                  photos={photos}
+                  onAnswer={setAnswer}
+                  onPhotos={setPhotos}
+                />
+              ))}
+            </details>
+          </div>
+        ) : null}
+
+        {error ? (
+          <p className="enquire-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <p className="enquire-help">
+          Need help?{" "}
+          <a className="font-semibold underline" href={whatsappHref(services.find((item) => item.slug === service)?.name)}>
+            WhatsApp us
+          </a>
+          {" · "}
+          <Link className="font-semibold underline" href="/enquire">
+            Change service
+          </Link>
+        </p>
+
+        <div className="enquire-actions">
+          {step > 1 ? (
+            <button type="button" className="enquire-back" onClick={() => setStep((current) => Math.max(1, current - 1) as FlowStepId)}>
+              Back
+            </button>
+          ) : null}
+          {step === 4 ? (
+            <button type="submit" disabled={pending} className="enquire-primary">
+              {pending ? "Sending..." : "Send request"}
+            </button>
+          ) : (
+            <button type="button" className="enquire-primary" onClick={goNext}>
+              Continue
+            </button>
+          )}
+        </div>
+      </form>
+
+      <EstimatePanel
+        estimate={estimate}
+        loading={estimateLoading}
+        error={estimateError}
+        expanded={estimateOpen}
+        onToggle={() => setEstimateOpen((value) => !value)}
+        onRemove={removeLine}
+      />
+    </div>
   );
+}
+
+function defaultsFor(questions: Question[]) {
+  const defaults: Answers = {};
+  questions.forEach((question) => {
+    const value = defaultNumberValue(question);
+    if (value) {
+      defaults[question.key] = value;
+    }
+  });
+  return defaults;
+}
+
+function readDraft(service: string): SavedDraft | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey(service));
+    return raw ? (JSON.parse(raw) as SavedDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
+function selectedPackage(
+  packages: { id: string; answers: Answers }[],
+  answers: Answers,
+) {
+  const match = packages.find((preset) =>
+    Object.entries(preset.answers).every(([key, value]) => {
+      const current = answers[key];
+      if (Array.isArray(value) || Array.isArray(current)) {
+        return JSON.stringify(current ?? []) === JSON.stringify(value);
+      }
+      return String(current ?? "") === String(value);
+    }),
+  );
+  return match?.id ?? "";
 }

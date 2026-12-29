@@ -95,9 +95,7 @@ class CustomerAuthController extends Controller
         return response()->json([
             'ok' => true,
             'needs_password' => ! $user->password_set_at,
-            'message' => $user->password_set_at
-                ? 'Your request is verified. You can log in to your account.'
-                : 'Your request is verified. Check your email to set a password.',
+            'message' => 'Your email is verified.',
         ]);
     }
 
@@ -123,7 +121,8 @@ class CustomerAuthController extends Controller
 
         return response()->json([
             'ok' => true,
-            'message' => 'Your email is verified. You can log in now.',
+            'needs_password' => false,
+            'message' => 'Your email is verified.',
         ]);
     }
 
@@ -156,11 +155,14 @@ class CustomerAuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $access->setPassword($data['email'], $data['token'], $data['password']);
+        $user = $access->setPassword($data['email'], $data['token'], $data['password']);
+        $token = $user->createToken('customer-portal')->plainTextToken;
 
         return response()->json([
             'ok' => true,
-            'message' => 'Password saved. You can log in now.',
+            'token' => $token,
+            'user' => $this->userPayload($user),
+            'message' => 'Password saved.',
         ]);
     }
 

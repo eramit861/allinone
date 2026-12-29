@@ -1,7 +1,15 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { whatsappHref } from "@/data/site";
 import { TrackedLink } from "@/components/TrackedLink";
 
 export function WhatsAppFloat({ serviceName }: { serviceName?: string }) {
+  const pathname = usePathname();
+  if (pathname.startsWith("/enquire")) {
+    return null;
+  }
+
   return (
     <TrackedLink
       href={whatsappHref(serviceName)}

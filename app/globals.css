@@ -229,6 +229,492 @@ h4 {
   }
 }
 
+.enquire-page {
+  margin: 0 auto;
+  max-width: 72rem;
+  padding: 1.5rem 1.25rem 7rem;
+}
+
+.enquire-page h1 {
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  line-height: 1.15;
+  color: #0f2f56;
+}
+
+.enquire-intro {
+  margin-top: 0.5rem;
+  max-width: 42rem;
+  color: #4a5870;
+}
+
+.enquire-shell {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  align-items: start;
+}
+
+.enquire-form,
+.enquire-estimate,
+.enquire-service-pick {
+  border: 1px solid #d5dee8;
+  border-radius: 1.25rem;
+  background: #fff;
+  padding: 1.25rem;
+  box-shadow: 0 10px 30px rgb(15 47 86 / 0.05);
+}
+
+.enquire-progress ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.7rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+  color: #6b7788;
+}
+
+.enquire-progress li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.enquire-step-index {
+  display: inline-flex;
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d5dee8;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.8rem;
+}
+
+.enquire-progress li.is-current {
+  color: #0f2f56;
+}
+
+.enquire-progress li.is-current .enquire-step-index {
+  border-color: #0f2f56;
+  background: #0f2f56;
+  color: #fff;
+}
+
+.enquire-progress li.is-done {
+  color: #1b8f4a;
+}
+
+.enquire-progress li.is-done .enquire-step-index {
+  border-color: #1b8f4a;
+  background: #1b8f4a;
+  color: #fff;
+}
+
+.enquire-progress-bar {
+  height: 0.35rem;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d9e3ef;
+}
+
+.enquire-progress-bar span {
+  display: block;
+  height: 100%;
+  background: #1b8f4a;
+}
+
+.enquire-progress-now {
+  display: none;
+  margin: 0.55rem 0 0;
+  color: #0f2f56;
+  font-weight: 700;
+}
+
+.enquire-fieldset,
+.enquire-label,
+.enquire-contact {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.enquire-fieldset {
+  border: 0;
+  padding: 0;
+}
+
+.enquire-fieldset legend,
+.enquire-label {
+  font-weight: 700;
+  color: #142033;
+}
+
+.enquire-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.enquire-card,
+.enquire-chip,
+.enquire-date,
+.enquire-stepper button,
+.enquire-back,
+.enquire-primary,
+.enquire-estimate-toggle {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid #d5dee8;
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #142033;
+}
+
+.enquire-card {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem;
+  text-align: left;
+}
+
+.enquire-card-detail,
+.enquire-help {
+  color: #4a5870;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.enquire-tick {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: inline-flex;
+  width: 1.35rem;
+  height: 1.35rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #1b8f4a;
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.enquire-card.is-selected,
+.enquire-chip.is-selected,
+.enquire-date.is-selected {
+  border-color: #0f2f56;
+  background: #e7eef6;
+  box-shadow: inset 0 0 0 1px #0f2f56;
+}
+
+.enquire-chips,
+.enquire-dates,
+.enquire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.enquire-actions {
+  position: sticky;
+  bottom: 6.25rem;
+  z-index: 15;
+  margin-top: 0.25rem;
+  padding: 0.6rem 0;
+  background: #fff;
+}
+
+.enquire-chip,
+.enquire-date {
+  padding: 0.55rem 0.85rem;
+}
+
+.enquire-date {
+  display: grid;
+  min-width: 3.4rem;
+  justify-items: center;
+}
+
+.enquire-stepper {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: fit-content;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid #d5dee8;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.enquire-stepper span,
+.enquire-stepper input {
+  width: 3.25rem;
+  min-width: 3.25rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.enquire-stepper input {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.enquire-input {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid #d5dee8;
+  border-radius: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  background: #fff;
+}
+
+.enquire-input-wrap {
+  display: flex;
+  align-items: center;
+  width: min(100%, 16rem);
+  border: 1px solid #d5dee8;
+  border-radius: 0.8rem;
+  background: #fff;
+}
+
+.enquire-input-wrap .enquire-input {
+  border: 0;
+  background: transparent;
+}
+
+.enquire-input-unit {
+  flex: none;
+  padding-right: 0.85rem;
+  color: #4a5870;
+  font-weight: 600;
+}
+
+.enquire-input[type="number"] {
+  appearance: textfield;
+}
+
+.enquire-input[type="number"]::-webkit-outer-spin-button,
+.enquire-input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.enquire-textarea {
+  min-height: 6rem;
+}
+
+.enquire-check {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.enquire-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.2rem;
+}
+
+.enquire-optional summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.enquire-error {
+  color: #9b2c2c;
+  font-weight: 700;
+}
+
+.enquire-primary {
+  flex: 1;
+  background: #0f2f56;
+  border-color: #0f2f56;
+  color: #fff;
+  font-weight: 700;
+  padding: 0.7rem 1rem;
+}
+
+.enquire-back {
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+}
+
+.enquire-estimate {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+
+.enquire-estimate h2 {
+  margin: 0;
+  color: #0f2f56;
+  font-size: 1.05rem;
+}
+
+.enquire-estimate-toggle {
+  display: none;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0.7rem 0.9rem;
+  background: #0f2f56;
+  border-color: #0f2f56;
+  color: #fff;
+}
+
+.enquire-price {
+  margin: 0.35rem 0 0.15rem;
+  color: #0f2f56;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.enquire-lines {
+  margin: 0.85rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enquire-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #e6edf4;
+}
+
+.enquire-lines li span {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.enquire-lines li strong {
+  font-weight: 700;
+  color: #142033;
+}
+
+.enquire-remove {
+  flex: none;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #0f2f56;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+}
+
+.enquire-status {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 1099px) {
+  .enquire-progress li span:last-child {
+    display: none;
+  }
+
+  .enquire-progress-now {
+    display: block;
+  }
+}
+
+@media (max-width: 767px) {
+  .enquire-form {
+    padding-bottom: 7rem;
+  }
+
+  .enquire-estimate-toggle {
+    display: flex;
+  }
+
+  .enquire-estimate-body {
+    display: none;
+  }
+
+  .enquire-estimate.is-open .enquire-estimate-body {
+    display: block;
+    margin-top: 0.75rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .enquire-page {
+    padding: 2rem 1.5rem 3rem;
+  }
+
+  .enquire-shell {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 1.25rem;
+  }
+
+  .enquire-form,
+  .enquire-estimate {
+    padding: 1.5rem 1.6rem 1.4rem;
+  }
+
+  .enquire-progress li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+
+  .enquire-estimate {
+    top: 6.5rem;
+    bottom: auto;
+    max-height: calc(100vh - 8rem);
+    overflow: auto;
+  }
+
+  .enquire-stepper-field {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1rem;
+  }
+
+  .enquire-stepper-field .enquire-help,
+  .enquire-stepper-field .enquire-error {
+    grid-column: 1 / -1;
+  }
+
+  .enquire-actions {
+    position: static;
+    justify-content: flex-end;
+    padding: 0.25rem 0 0;
+  }
+
+  .enquire-primary {
+    flex: 0 0 auto;
+    min-width: 11rem;
+  }
+
+  .enquire-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .enquire-shell {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    gap: 1.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

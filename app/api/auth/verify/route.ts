@@ -11,5 +11,8 @@ export async function POST(request: Request) {
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return NextResponse.json(await response.json(), { status: response.status });
+  const data = await response.json().catch(() => ({
+    message: "Verification failed. Please try again or request a new link.",
+  }));
+  return NextResponse.json(data, { status: response.status });
 }

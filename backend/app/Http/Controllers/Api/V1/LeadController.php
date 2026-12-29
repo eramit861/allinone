@@ -8,6 +8,7 @@ use App\Models\Lead;
 use App\Models\LeadPhoto;
 use App\Models\Questionnaire;
 use App\Models\Service;
+use App\Models\User;
 use App\Services\CustomerAccessService;
 use App\Services\EstimateBuilder;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +40,13 @@ class LeadController extends Controller
             'photos' => ['nullable', 'array', 'max:6'],
             'photos.*' => ['file', 'image', 'max:5120'],
         ]);
+
+        $existingMobile = User::query()->where('mobile', $data['mobile'])->first();
+        if ($existingMobile && strcasecmp((string) $existingMobile->email, $data['email']) !== 0) {
+            throw ValidationException::withMessages([
+                'mobile' => 'This mobile number is already used by another account. Please log in, or use a different number.',
+            ]);
+        }
 
         $service = Service::query()
             ->where('slug', $data['service'])

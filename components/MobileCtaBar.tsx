@@ -1,7 +1,15 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { telHref, whatsappHref } from "@/data/site";
 import { TrackedLink } from "@/components/TrackedLink";
 
 export function MobileCtaBar({ serviceName }: { serviceName?: string }) {
+  const pathname = usePathname();
+  if (pathname.startsWith("/enquire")) {
+    return null;
+  }
+
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white p-2 md:hidden">
       <div className="grid grid-cols-2 gap-2">

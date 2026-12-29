@@ -68,6 +68,64 @@ class CustomerAuthTest extends TestCase
         Mail::assertQueued(SetPasswordMail::class);
     }
 
+    public function test_verify_fails_cleanly_when_mobile_belongs_to_another_account(): void
+    {
+        $leadId = $this->createLead();
+        $token = $this->tokenFromVerifyMail();
+
+        User::query()->create([
+            'name' => 'Existing Customer',
+            'email' => 'existing@example.com',
+            'mobile' => '9876543210',
+            'role' => User::ROLE_CUSTOMER,
+            'is_active' => true,
+            'password' => 'password12',
+            'password_set_at' => now(),
+            'email_verified_at' => now(),
+        ]);
+
+        $this->postJson("/api/v1/leads/{$leadId}/verify", ['token' => $token])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.token.0', 'This mobile number is already used by another account. Please log in, or send a new request with a different number.');
+
+        $this->assertSame('new', Lead::query()->find($leadId)?->status);
+
+        $this->postJson("/api/v1/leads/{$leadId}/verify", ['token' => $token])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.token.0', 'This mobile number is already used by another account. Please log in, or send a new request with a different number.');
+    }
+
+    public function test_lead_submit_rejects_a_mobile_used_by_another_email(): void
+    {
+        User::query()->create([
+            'name' => 'Existing Customer',
+            'email' => 'existing@example.com',
+            'mobile' => '9876543210',
+            'role' => User::ROLE_CUSTOMER,
+            'is_active' => true,
+            'password' => 'password12',
+        ]);
+
+        $this->postJson('/api/v1/leads', [
+            'service' => 'catering',
+            'name' => 'Test Guest',
+            'email' => 'guest@example.com',
+            'mobile' => '9876543210',
+            'area' => 'Chandigarh',
+            'consent' => true,
+            'answers' => [
+                'area' => 'Chandigarh',
+                'guests' => 25,
+                'preferred_date' => '2026-12-30',
+                'cutlery' => 'yes',
+                'serving' => 'serving',
+                'live_counter' => 'no',
+            ],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.mobile.0', 'This mobile number is already used by another account. Please log in, or use a different number.');
+    }
+
     public function test_invalid_token_does_not_verify_lead(): void
     {
         $leadId = $this->createLead();
@@ -93,7 +151,11 @@ class CustomerAuthTest extends TestCase
             'token' => $setupToken,
             'password' => 'password12',
             'password_confirmation' => 'password12',
-        ])->assertOk();
+        ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('user.email', 'guest@example.com')
+            ->assertJsonStructure(['token']);
 
         $login = $this->postJson('/api/v1/auth/customer/login', [
             'email' => 'guest@example.com',

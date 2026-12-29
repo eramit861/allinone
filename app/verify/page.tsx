@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AuthCard, authFieldClass } from "@/components/AuthCard";
+import { AuthCard } from "@/components/AuthCard";
 import { emailLinkParam } from "@/lib/emailLinkParams";
 
 export default function VerifyPage() {
@@ -11,10 +11,15 @@ export default function VerifyPage() {
   const lead = emailLinkParam(params, "lead");
   const email = emailLinkParam(params, "email");
   const tokenFromUrl = emailLinkParam(params, "token");
-  const [token, setToken] = useState(tokenFromUrl);
-  const [message, setMessage] = useState(lead ? "Check your email for the verification link." : "");
+  const [verified, setVerified] = useState(false);
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [message, setMessage] = useState(
+    email
+      ? `A verification link has been sent to ${email}. Open that email and click the link to verify.`
+      : "A verification link has been sent to your email. Open that email and click the link to verify.",
+  );
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState(Boolean(tokenFromUrl));
   const autoVerified = useRef(false);
 
   async function verify(nextToken: string) {
@@ -25,13 +30,15 @@ export default function VerifyPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lead: lead ? Number(lead) : undefined, email, token: nextToken }),
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     setPending(false);
     if (!response.ok) {
-      setError(data.errors?.token?.[0] ?? data.message ?? "Verification failed.");
+      setError(data.errors?.token?.[0] ?? data.message ?? "This verification link is invalid or has expired.");
       return;
     }
-    setMessage(data.message ?? "Verified.");
+    setVerified(true);
+    setNeedsPassword(Boolean(data.needs_password));
+    setMessage(data.message ?? "Your email is verified.");
   }
 
   useEffect(() => {
@@ -44,16 +51,12 @@ export default function VerifyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokenFromUrl]);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    await verify(token);
-  }
-
   async function resend() {
     if (!lead) {
       return;
     }
     setPending(true);
+    setError("");
     const response = await fetch("/api/auth/resend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -61,32 +64,45 @@ export default function VerifyPage() {
     });
     const data = await response.json();
     setPending(false);
-    setMessage(data.message ?? "A new verification email has been sent.");
+    if (!response.ok) {
+      setError(data.message ?? "The verification email could not be sent.");
+      return;
+    }
+    setMessage(data.message ?? "A new verification link has been sent to your email.");
   }
 
   return (
-    <AuthCard title="Verify your email" intro="We send a verification link before emailing the estimate or opening portal access.">
-      <form onSubmit={onSubmit} className="grid gap-4">
-        {!tokenFromUrl ? (
-          <label className="text-sm font-semibold">
-            Verification token
-            <input className={authFieldClass} value={token} onChange={(e) => setToken(e.target.value)} />
-          </label>
+    <AuthCard
+      title={verified ? "Email verified" : "Verify your email"}
+      intro={
+        verified
+          ? "Your email address is confirmed."
+          : "We send a verification link before emailing the estimate or opening portal access."
+      }
+    >
+      <div className="grid gap-4">
+        {pending && tokenFromUrl && !verified ? <p>Verifying your email...</p> : null}
+        {message && !(pending && tokenFromUrl && !verified) ? <p>{message}</p> : null}
+        {verified && needsPassword ? (
+          <p>Check your email for a link to set your password. After you save it, you will be signed in.</p>
         ) : null}
-        {message ? <p>{message}</p> : null}
         {error ? <p className="text-sm text-danger">{error}</p> : null}
-        {!tokenFromUrl ? (
-          <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-teal px-4 font-semibold text-white">
-            {pending ? "Checking..." : "Verify"}
-          </button>
-        ) : null}
-        {lead ? (
-          <button type="button" onClick={resend} className="text-sm font-semibold text-teal underline">
+        {!verified && lead ? (
+          <button type="button" onClick={resend} disabled={pending} className="text-sm font-semibold text-teal underline">
             Resend verification email
           </button>
         ) : null}
-        <Link href="/login" className="text-sm font-semibold text-teal underline">Go to login</Link>
-      </form>
+        {verified && !needsPassword ? (
+          <Link href="/login" className="text-sm font-semibold text-teal underline">
+            Go to login
+          </Link>
+        ) : null}
+        {!verified ? (
+          <Link href="/login" className="text-sm font-semibold text-teal underline">
+            Already verified? Log in
+          </Link>
+        ) : null}
+      </div>
     </AuthCard>
   );
 }

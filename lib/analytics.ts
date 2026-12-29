@@ -1,4 +1,11 @@
-export type AnalyticsEvent = "form_submit" | "whatsapp_click" | "call_click";
+export type AnalyticsEvent =
+  | "form_submit"
+  | "whatsapp_click"
+  | "call_click"
+  | "enquire_step_view"
+  | "enquire_step_complete"
+  | "enquire_estimate_view"
+  | "enquire_submit";
 
 declare global {
   interface Window {
