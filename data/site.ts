@@ -17,6 +17,7 @@ export const siteConfig = {
   hoursClosed: "Sunday closed",
   openingHours: "Mo-Sa 09:00-18:00",
   areas: ["Chandigarh", "Mohali", "Panchkula"] as const,
+  serviceAreas: ["Chandigarh", "Mohali", "Kharar", "Panchkula", "Zirakpur"] as const,
   primaryArea: "Chandigarh",
   siteUrl: normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "",

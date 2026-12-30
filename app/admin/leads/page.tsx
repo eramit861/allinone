@@ -24,6 +24,7 @@ export default async function AdminLeadsPage() {
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Service</th>
                 <th className="px-4 py-3">Area</th>
+                <th className="px-4 py-3">Society</th>
                 <th className="px-4 py-3">Mobile</th>
                 <th className="px-4 py-3">Status</th>
               </tr>
@@ -36,12 +37,29 @@ export default async function AdminLeadsPage() {
                   mobile: string;
                   area: string;
                   status: string;
+                  society?: { name: string; sector_or_area?: string | null } | null;
+                  flat_number?: string | null;
+                  floor?: string | null;
+                  tower?: string | null;
+                  unlisted_sector?: string | null;
                   service: { name: string };
                 }) => (
                   <tr key={lead.id} className="border-b border-line">
                     <td className="px-4 py-3">{lead.name}</td>
                     <td className="px-4 py-3">{lead.service?.name}</td>
                     <td className="px-4 py-3">{lead.area}</td>
+                    <td className="px-4 py-3">
+                      {[
+                        lead.flat_number ? `Flat ${lead.flat_number}` : "",
+                        lead.floor ? `Floor ${lead.floor}` : "",
+                        lead.tower ? `Tower ${lead.tower}` : "",
+                        lead.society?.name ?? "",
+                        lead.unlisted_sector || lead.society?.sector_or_area || "",
+                        lead.area,
+                      ]
+                        .filter(Boolean)
+                        .join(", ") || "—"}
+                    </td>
                     <td className="px-4 py-3">{lead.mobile}</td>
                     <td className="px-4 py-3 capitalize">{lead.status}</td>
                   </tr>

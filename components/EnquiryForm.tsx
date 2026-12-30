@@ -144,7 +144,7 @@ export function EnquiryForm({
               onChange={(event) => setForm({ ...form, area: event.target.value })}
             >
               <option value="">Select area</option>
-              {siteConfig.areas.map((area) => (
+              {siteConfig.serviceAreas.map((area) => (
                 <option key={area} value={area}>
                   {area}
                 </option>

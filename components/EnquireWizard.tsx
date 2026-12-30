@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { EstimatePanel } from "@/components/enquire/EstimatePanel";
 import { QuestionField } from "@/components/enquire/QuestionField";
 import { ChoiceCards } from "@/components/enquire/ChoiceCards";
+import { SocietySelector } from "@/components/enquire/SocietySelector";
 import { siteConfig, whatsappHref } from "@/data/site";
 import { services } from "@/data/services";
 import { trackEvent } from "@/lib/analytics";
@@ -23,10 +24,14 @@ import {
   questionsForStep,
   storageKey,
 } from "@/lib/enquireFlow";
+import { AddressDraft, addressPayload, addressSummary, emptyAddress, withServiceCities } from "@/lib/society";
 
 type SavedDraft = {
   answers: Answers;
-  society: string;
+  society?: string;
+  address?: AddressDraft;
+  fromAddress?: AddressDraft;
+  toAddress?: AddressDraft;
   step: FlowStepId;
 };
 
@@ -35,7 +40,9 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
   const service = defaultService;
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Answers>({});
-  const [society, setSociety] = useState("");
+  const [address, setAddress] = useState<AddressDraft>(emptyAddress());
+  const [fromAddress, setFromAddress] = useState<AddressDraft>(emptyAddress());
+  const [toAddress, setToAddress] = useState<AddressDraft>(emptyAddress());
   const [photos, setPhotos] = useState<FileList | null>(null);
   const [step, setStep] = useState<FlowStepId>(1);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
@@ -65,6 +72,18 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
     [questions, answers],
   );
   const packages = PACKAGE_PRESETS[service] ?? [];
+  const addressLines = (
+    service === "house-shifting"
+      ? [
+          addressSummary(fromAddress, String(answers.from_city ?? ""))
+            ? `Pickup: ${addressSummary(fromAddress, String(answers.from_city ?? ""))}`
+            : "",
+          addressSummary(toAddress, String(answers.to_city ?? ""))
+            ? `Drop: ${addressSummary(toAddress, String(answers.to_city ?? ""))}`
+            : "",
+        ]
+      : [addressSummary(address, String(answers.area ?? ""))]
+  ).filter(Boolean);
 
   useEffect(() => {
     if (!service) {
@@ -81,12 +100,18 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         if (cancelled) {
           return;
         }
-        const nextQuestions: Question[] = data.questionnaire.questions ?? [];
+        const nextQuestions: Question[] = (data.questionnaire.questions ?? []).map((question: Question) =>
+          question.key === "area" || question.key === "from_city" || question.key === "to_city"
+            ? { ...question, options: withServiceCities(question.options) }
+            : question,
+        );
         const saved = readDraft(service);
         const nextAnswers = { ...defaultsFor(nextQuestions), ...(saved?.answers ?? {}) };
         setQuestions(nextQuestions);
         setAnswers(nextAnswers);
-        setSociety(saved?.society ?? "");
+        setAddress(saved?.address ? { ...emptyAddress(), ...saved.address } : saved?.society ? { ...emptyAddress(), kind: "unlisted", society_name: saved.society } : emptyAddress());
+        setFromAddress({ ...emptyAddress(), ...(saved?.fromAddress ?? {}) });
+        setToAddress({ ...emptyAddress(), ...(saved?.toAddress ?? {}) });
         setStep(saved?.step ?? 1);
         setEstimate(null);
         setLoadError("");
@@ -109,9 +134,9 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
     if (!service || questions.length === 0) {
       return;
     }
-    const draft: SavedDraft = { answers, society, step };
+    const draft: SavedDraft = { answers, address, fromAddress, toAddress, step };
     window.localStorage.setItem(storageKey(service), JSON.stringify(draft));
-  }, [answers, society, step, service, questions.length]);
+  }, [answers, address, fromAddress, toAddress, step, service, questions.length]);
 
   useEffect(() => {
     if (!service) {
@@ -151,6 +176,15 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
   }, [service, answers]);
 
   function setAnswer(key: string, value: string | string[]) {
+    if (key === "area") {
+      setAddress(emptyAddress());
+    }
+    if (key === "from_city") {
+      setFromAddress(emptyAddress());
+    }
+    if (key === "to_city") {
+      setToAddress(emptyAddress());
+    }
     setAnswers((current) => ({ ...current, [key]: value }));
     setFieldErrors((current) => {
       const next = { ...current };
@@ -249,10 +283,7 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
 
     setPending(true);
     try {
-      const notes = [society ? `Sector or society: ${society}` : "", String(answers.notes ?? "")]
-        .filter(Boolean)
-        .join("\n");
-      const payloadAnswers = { ...answers, notes };
+      const payloadAnswers = { ...answers };
       const payload = {
         service,
         name: contact.name,
@@ -262,12 +293,17 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         consent: true,
         answers: payloadAnswers,
         company: contact.company,
+        ...addressPayload(address),
+        ...(service === "house-shifting" ? { ...addressPayload(fromAddress, "from_"), ...addressPayload(toAddress, "to_") } : {}),
       };
 
       let response: Response;
       if (photos && photos.length > 0) {
         const form = new FormData();
         Object.entries(payload).forEach(([key, value]) => {
+          if (value === undefined || value === null || value === "") {
+            return;
+          }
           if (key === "answers") {
             form.append("answers", JSON.stringify(value));
             return;
@@ -391,23 +427,48 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
             ))
           : null}
 
-        {step === 1 ? (
-          <label className="enquire-label">
-            Sector or society, optional
-            <input
-              className="enquire-input"
-              type="search"
-              value={society}
-              onChange={(event) => setSociety(event.target.value)}
-              placeholder="Sector 70 or society name"
-              autoComplete="off"
+        {step === 1 && service === "house-shifting" ? (
+          <>
+            <SocietySelector
+              key={`from-${String(answers.from_city ?? "")}`}
+              legend="Pickup address"
+              city={String(answers.from_city ?? "")}
+              service={service}
+              value={fromAddress}
+              onChange={setFromAddress}
             />
-            <span className="enquire-help">We save this with your notes. A society list is not available yet.</span>
-          </label>
+            <SocietySelector
+              key={`to-${String(answers.to_city ?? "")}`}
+              legend="Drop address"
+              city={String(answers.to_city ?? "")}
+              service={service}
+              value={toAddress}
+              onChange={setToAddress}
+            />
+          </>
+        ) : null}
+
+        {step === 1 && service !== "house-shifting" ? (
+          <SocietySelector
+            key={String(answers.area ?? "")}
+            legend={service === "office-cleaning" ? "Office building or society" : service === "catering" ? "Venue" : "Society or house"}
+            city={String(answers.area ?? "")}
+            service={service}
+            value={address}
+            onChange={setAddress}
+          />
         ) : null}
 
         {step === 4 ? (
           <div className="enquire-contact">
+            {addressLines.length > 0 ? (
+              <div className="enquire-address-summary">
+                <strong>Address</strong>
+                {addressLines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+            ) : null}
             <label className="enquire-label">
               Name
               <input
@@ -526,6 +587,7 @@ export function EnquireWizard({ defaultService = "" }: { defaultService?: string
         expanded={estimateOpen}
         onToggle={() => setEstimateOpen((value) => !value)}
         onRemove={removeLine}
+        addressLines={addressLines}
       />
     </div>
   );

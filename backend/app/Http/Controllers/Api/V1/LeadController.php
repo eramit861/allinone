@@ -11,6 +11,8 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\CustomerAccessService;
 use App\Services\EstimateBuilder;
+use App\Services\SocietyDirectory;
+use App\Support\ServiceCities;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 class LeadController extends Controller
 {
-    public function store(Request $request, EstimateBuilder $builder, CustomerAccessService $access): JsonResponse
+    public function store(Request $request, EstimateBuilder $builder, CustomerAccessService $access, SocietyDirectory $societies): JsonResponse
     {
         if (filled($request->input('company'))) {
             return response()->json(['ok' => true]);
@@ -34,11 +36,32 @@ class LeadController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:160'],
             'mobile' => ['required', 'regex:/^[6-9]\d{9}$/'],
-            'area' => ['required', 'in:Chandigarh,Mohali,Panchkula'],
+            'area' => ['required', 'string', ServiceCities::rule()],
             'consent' => ['accepted'],
             'answers' => ['required', 'array'],
             'photos' => ['nullable', 'array', 'max:6'],
             'photos.*' => ['file', 'image', 'max:5120'],
+            'society_id' => ['nullable', 'integer'],
+            'address_kind' => ['nullable', 'in:society,independent_house,unlisted'],
+            'tower' => ['nullable', 'string', 'max:40'],
+            'flat_number' => ['nullable', 'string', 'max:40'],
+            'floor' => ['nullable', 'string', 'max:40'],
+            'unlisted_society_name' => ['nullable', 'string', 'max:160'],
+            'unlisted_sector' => ['nullable', 'string', 'max:120'],
+            'from_society_id' => ['nullable', 'integer'],
+            'from_address_kind' => ['nullable', 'in:society,independent_house,unlisted'],
+            'from_tower' => ['nullable', 'string', 'max:40'],
+            'from_flat_number' => ['nullable', 'string', 'max:40'],
+            'from_floor' => ['nullable', 'string', 'max:40'],
+            'from_unlisted_society_name' => ['nullable', 'string', 'max:160'],
+            'from_unlisted_sector' => ['nullable', 'string', 'max:120'],
+            'to_society_id' => ['nullable', 'integer'],
+            'to_address_kind' => ['nullable', 'in:society,independent_house,unlisted'],
+            'to_tower' => ['nullable', 'string', 'max:40'],
+            'to_flat_number' => ['nullable', 'string', 'max:40'],
+            'to_floor' => ['nullable', 'string', 'max:40'],
+            'to_unlisted_society_name' => ['nullable', 'string', 'max:160'],
+            'to_unlisted_sector' => ['nullable', 'string', 'max:120'],
         ]);
 
         $existingMobile = User::query()->where('mobile', $data['mobile'])->first();
@@ -66,7 +89,17 @@ class LeadController extends Controller
 
         $built = $builder->build($service, $answers);
 
-        $lead = DB::transaction(function () use ($data, $service, $questionnaire, $answers, $built, $request) {
+        $lead = DB::transaction(function () use ($data, $service, $questionnaire, $answers, $built, $request, $societies) {
+            $fromCity = is_string($answers['from_city'] ?? null) ? $answers['from_city'] : $data['area'];
+            $toCity = is_string($answers['to_city'] ?? null) ? $answers['to_city'] : $data['area'];
+            $address = $societies->resolveLeadAddress($data, $data['area']);
+            $fromAddress = $service->slug === 'house-shifting'
+                ? $societies->resolveLeadAddress($data, $fromCity, 'from_')
+                : [];
+            $toAddress = $service->slug === 'house-shifting'
+                ? $societies->resolveLeadAddress($data, $toCity, 'to_')
+                : [];
+
             $lead = Lead::query()->create([
                 'service_id' => $service->id,
                 'questionnaire_id' => $questionnaire->id,
@@ -77,6 +110,9 @@ class LeadController extends Controller
                 'area' => $data['area'],
                 'consent' => true,
                 'answers' => $answers,
+                ...$address,
+                ...$fromAddress,
+                ...$toAddress,
             ]);
 
             Estimate::query()->create([

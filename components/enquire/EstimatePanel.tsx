@@ -9,6 +9,7 @@ export function EstimatePanel({
   expanded,
   onToggle,
   onRemove,
+  addressLines = [],
 }: {
   estimate: Estimate | null;
   loading: boolean;
@@ -16,6 +17,7 @@ export function EstimatePanel({
   expanded: boolean;
   onToggle: () => void;
   onRemove: (lineName: string) => void;
+  addressLines?: string[];
 }) {
   const price = estimate?.prices_visible
     ? estimate.billing === "monthly"
@@ -31,6 +33,14 @@ export function EstimatePanel({
       </button>
       <div className="enquire-estimate-body">
         <h2>Your estimate</h2>
+        {addressLines.length > 0 ? (
+          <div className="enquire-address-summary">
+            <strong>Address</strong>
+            {addressLines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        ) : null}
         {error ? <p className="enquire-error">{error}</p> : null}
         {!estimate && !loading ? <p className="enquire-help">Answer a few questions to see time and selected work.</p> : null}
         {estimate ? (

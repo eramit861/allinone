@@ -43,6 +43,11 @@ class PricingServiceTest extends TestCase
         $this->assertSame(0, $without['materials_paise']);
         $this->assertSame('CGST+SGST', $with['tax_split']);
         $this->assertGreaterThan($without['total_paise'], $with['total_paise']);
+
+        $kharar = app(PricingService::class)->priceTask($task, 1, true, 0, 'Kharar');
+        $zirakpur = app(PricingService::class)->priceTask($task, 1, true, 0, 'Zirakpur');
+        $this->assertSame('CGST+SGST', $kharar['tax_split']);
+        $this->assertSame('CGST+SGST', $zirakpur['tax_split']);
     }
 
     public function test_travel_is_zero_unless_added(): void

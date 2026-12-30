@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Please select a service." }, { status: 400 });
   }
 
-  if (!siteConfig.areas.includes(area as (typeof siteConfig.areas)[number])) {
+  if (!siteConfig.serviceAreas.includes(area as (typeof siteConfig.serviceAreas)[number])) {
     return NextResponse.json({ ok: false, message: "Please select an area." }, { status: 400 });
   }
 

@@ -80,7 +80,9 @@ class QuestionnaireSeeder extends Seeder
         $area = [
             ['label' => 'Chandigarh', 'value' => 'Chandigarh'],
             ['label' => 'Mohali', 'value' => 'Mohali'],
+            ['label' => 'Kharar', 'value' => 'Kharar'],
             ['label' => 'Panchkula', 'value' => 'Panchkula'],
+            ['label' => 'Zirakpur', 'value' => 'Zirakpur'],
         ];
         $gender = [
             ['label' => 'No preference', 'value' => 'any'],

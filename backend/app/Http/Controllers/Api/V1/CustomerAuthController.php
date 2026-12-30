@@ -170,7 +170,7 @@ class CustomerAuthController extends Controller
     {
         $leads = Lead::query()
             ->where('user_id', $request->user()->id)
-            ->with(['service:id,name,slug', 'estimate'])
+            ->with(['service:id,name,slug', 'estimate', 'society:id,name,sector_or_area'])
             ->latest()
             ->get()
             ->map(fn (Lead $lead) => $this->leadPayload($lead));
@@ -181,7 +181,7 @@ class CustomerAuthController extends Controller
     public function lead(Request $request, Lead $lead): JsonResponse
     {
         abort_unless($lead->user_id === $request->user()->id, 404);
-        $lead->load(['service:id,name,slug', 'estimate']);
+        $lead->load(['service:id,name,slug', 'estimate', 'society:id,name,sector_or_area']);
 
         return response()->json(['lead' => $this->leadPayload($lead, true)]);
     }
@@ -197,6 +197,12 @@ class CustomerAuthController extends Controller
             'status' => $lead->status,
             'service' => $lead->service,
             'area' => $lead->area,
+            'address_kind' => $lead->address_kind,
+            'society' => $lead->society,
+            'tower' => $lead->tower,
+            'flat_number' => $lead->flat_number,
+            'floor' => $lead->floor,
+            'unlisted_sector' => $lead->unlisted_sector,
             'verified_at' => $lead->verified_at,
             'created_at' => $lead->created_at,
             'estimate' => $estimate ? [

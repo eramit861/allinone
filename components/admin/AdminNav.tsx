@@ -33,6 +33,9 @@ export function AdminNav({ role }: { role: string }) {
           <Link href="/admin/leads" className="inline-flex min-h-11 items-center font-semibold text-teal">
             Leads
           </Link>
+          <Link href="/admin/societies" className="inline-flex min-h-11 items-center font-semibold text-teal">
+            Societies
+          </Link>
           <Link href="/admin/users" className="inline-flex min-h-11 items-center font-semibold text-teal">
             Team
           </Link>

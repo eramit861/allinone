@@ -19,6 +19,27 @@ class Lead extends Model
         'email',
         'mobile',
         'area',
+        'society_id',
+        'address_kind',
+        'tower',
+        'flat_number',
+        'floor',
+        'unlisted_society_name',
+        'unlisted_sector',
+        'from_society_id',
+        'from_address_kind',
+        'from_tower',
+        'from_flat_number',
+        'from_floor',
+        'from_unlisted_society_name',
+        'from_unlisted_sector',
+        'to_society_id',
+        'to_address_kind',
+        'to_tower',
+        'to_flat_number',
+        'to_floor',
+        'to_unlisted_society_name',
+        'to_unlisted_sector',
         'consent',
         'answers',
     ];
@@ -50,5 +71,20 @@ class Lead extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(LeadPhoto::class);
+    }
+
+    public function society(): BelongsTo
+    {
+        return $this->belongsTo(Society::class);
+    }
+
+    public function fromSociety(): BelongsTo
+    {
+        return $this->belongsTo(Society::class, 'from_society_id');
+    }
+
+    public function toSociety(): BelongsTo
+    {
+        return $this->belongsTo(Society::class, 'to_society_id');
     }
 }

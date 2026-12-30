@@ -31,6 +31,20 @@ export default async function AccountRequestPage({
         {lead.service?.name} #{lead.id}
       </h1>
       <p className="mt-2 capitalize text-muted">{lead.status}</p>
+      {lead.flat_number || lead.floor || lead.society?.name || lead.unlisted_sector || lead.area ? (
+        <p className="mt-3 text-muted">
+          {[
+            lead.flat_number ? `${lead.address_kind === "independent_house" ? "House" : "Flat"} ${lead.flat_number}` : "",
+            lead.floor ? `Floor ${lead.floor}` : "",
+            lead.tower ? `Tower ${lead.tower}` : "",
+            lead.society?.name ?? "",
+            lead.unlisted_sector || lead.society?.sector_or_area || "",
+            lead.area ?? "",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </p>
+      ) : null}
       {estimate ? (
         <div className="mt-6 space-y-3 rounded-2xl border border-line bg-white p-5">
           <p>

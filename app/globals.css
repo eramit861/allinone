@@ -715,6 +715,81 @@ h4 {
   }
 }
 
+.enquire-society-search {
+  position: relative;
+}
+
+.enquire-society-list {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem;
+  list-style: none;
+  border: 1px solid #d5dee8;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(15, 47, 86, 0.08);
+}
+
+.enquire-society-option {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  text-align: left;
+}
+
+.enquire-society-option span {
+  color: #4a5870;
+  font-size: 0.9rem;
+}
+
+.enquire-society-option.is-active,
+.enquire-society-option[aria-selected="true"] {
+  background: #eef5f4;
+}
+
+.enquire-society-legend {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.enquire-society-missing {
+  margin: 0 0 0 auto;
+  align-items: center;
+  color: #4a5870;
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.enquire-society-missing input {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0;
+}
+
+.enquire-address-summary {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.enquire-address-summary p {
+  margin: 0;
+  color: #4a5870;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

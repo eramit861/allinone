@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\CatalogueController;
 use App\Http\Controllers\Api\V1\Admin\LeadAdminController;
 use App\Http\Controllers\Api\V1\Admin\QuestionnaireAdminController;
+use App\Http\Controllers\Api\V1\Admin\SocietyAdminController;
 use App\Http\Controllers\Api\V1\Admin\UserAdminController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerAuthController;
@@ -10,11 +11,13 @@ use App\Http\Controllers\Api\V1\EstimateController;
 use App\Http\Controllers\Api\V1\LeadController;
 use App\Http\Controllers\Api\V1\PublicCatalogueController;
 use App\Http\Controllers\Api\V1\PublicQuestionnaireController;
+use App\Http\Controllers\Api\V1\SocietyController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('/catalogue', [PublicCatalogueController::class, 'index']);
     Route::get('/questionnaires/{serviceSlug}', [PublicQuestionnaireController::class, 'show']);
+    Route::get('/societies', [SocietyController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/estimates/preview', [EstimateController::class, 'preview'])->middleware('throttle:30,1');
     Route::post('/leads', [LeadController::class, 'store'])->middleware('throttle:10,1');
     Route::post('/leads/{lead}/verify', [CustomerAuthController::class, 'verifyLead'])->middleware('throttle:10,1');
@@ -53,6 +56,15 @@ Route::prefix('v1')->group(function () {
             Route::post('/users', [UserAdminController::class, 'store']);
             Route::get('/leads', [LeadAdminController::class, 'index']);
             Route::get('/leads/{lead}', [LeadAdminController::class, 'show']);
+            Route::get('/societies', [SocietyAdminController::class, 'index']);
+            Route::post('/societies', [SocietyAdminController::class, 'store']);
+            Route::get('/societies/demand', [SocietyAdminController::class, 'demand']);
+            Route::get('/societies/export', [SocietyAdminController::class, 'export']);
+            Route::post('/societies/import', [SocietyAdminController::class, 'import']);
+            Route::patch('/societies/{society}', [SocietyAdminController::class, 'update']);
+            Route::post('/societies/{society}/approve', [SocietyAdminController::class, 'approve']);
+            Route::post('/societies/{society}/deactivate', [SocietyAdminController::class, 'deactivate']);
+            Route::post('/societies/{society}/merge', [SocietyAdminController::class, 'merge']);
         });
     });
 });
